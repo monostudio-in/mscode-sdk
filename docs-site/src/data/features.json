@@ -1,0 +1,50 @@
+[
+  {
+    "id": "mono-editor",
+    "category": "Editor",
+    "title": "Mono Editor",
+    "summary": "Canvas-rendered code editor engineered in-house for smooth scrolling on mobile touchscreens and large files, with multi-cursor, code folding, diagnostics underlines, inline completions, sticky headers, and diff views."
+  },
+  {
+    "id": "mono-browser",
+    "category": "Preview",
+    "title": "Mono Browser (window.browser)",
+    "summary": "Built-in preview browser opening live HTML, PHP, and local dev servers side-by-side or in tabs with responsive device presets, zoom, console event streaming, and custom server resolvers."
+  },
+  {
+    "id": "git-workbench",
+    "category": "Source Control",
+    "title": "Git Workbench",
+    "summary": "Stage changes, diff modified buffers, switch or create branches, commit, stash, push, pull, and resolve remotes directly from the Source Control view or via mscode.git."
+  },
+  {
+    "id": "lsp-engine",
+    "category": "Intelligence",
+    "title": "Language Server Protocol (LSP)",
+    "summary": "Dual-transport LSP support running either in-browser Web Workers (TypeScript, HTML, CSS, JSON) or background Linux/Termux stdio servers (PHP Intelephense, Pyright, Eclipse JDT.LS, clangd, Dart)."
+  },
+  {
+    "id": "termis-terminal-switch",
+    "category": "Runtime",
+    "title": "Termis & Dual Terminal Switch",
+    "summary": "Integrated PTY terminal supporting Android native and Alpine Linux (proot) environments, unified output channels, problem panels, and smart backend resolution via mscode.terminalSwitch."
+  },
+  {
+    "id": "themes-and-icons",
+    "category": "Appearance",
+    "title": "Themes & File Icon Engine",
+    "summary": "Full runtime customization via JSON Color Themes (--ms-* UI variables plus TextMate scopes), SVG/PNG and TTF/WOFF File Icon Themes, and Product (App) Icon Themes."
+  },
+  {
+    "id": "l10n",
+    "category": "Localization",
+    "title": "Multi-Language & Language Packs",
+    "summary": "Translate extension manifests with manifest.nls*.json %key% placeholders, localize runtime code with mscode.l10n.t(), or ship full IDE translation packs via contributes.localizations."
+  },
+  {
+    "id": "msce-cli",
+    "category": "SDK",
+    "title": "MSCE CLI & Typed Sandbox",
+    "summary": "Scaffold extensions from 10 templates, type-check with synced .d.ts definitions across 21 modules, validate manifests, bundle with esbuild, package .msxt archives, and publish to the Store."
+  }
+]

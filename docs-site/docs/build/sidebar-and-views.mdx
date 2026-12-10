@@ -1,0 +1,93 @@
+---
+title: Sidebar Panels & Custom React Views
+sidebar_label: Sidebar & Views
+---
+
+Build rich custom Activity Bar views (like a REST client, SQL browser, LAMP control center, or outline explorer) rendered directly in React using Mono Studio theme tokens and `@mscode/ui`.
+
+<Steps>
+<Step title="Declare the Activity Bar icon in manifest.json">
+
+Registering declaratively in `manifest.json` reserves the Activity Bar slot immediately on boot before extension JS executes:
+
+```json
+{
+  "activates": ["onView:acme.dashboard"],
+  "contributes": {
+    "activityBar": [
+      {
+        "id": "acme.dashboard",
+        "title": "Acme Tools",
+        "icon": "layers",
+        "position": "top",
+        "priority": 90
+      }
+    ]
+  }
+}
+```
+
+</Step>
+<Step title="Register the Sidebar Panel in React">
+
+Create your view component in `src/extension.tsx` (compiled automatically by `msce`) and bind it to the exact `activityBarId`:
+
+```tsx
+import React, { useState } from 'react';
+import * as mscode from '@mscode/api';
+import { Button, Collapsible } from '@mscode/ui';
+
+function AcmeSidebarView() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <Collapsible title="Quick Actions" defaultExpanded>
+        <p style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--ms-text-faded)' }}>
+          Runs inside Mono Studio using live theme colors.
+        </p>
+        <Button onClick={() => setCount((c) => c + 1)}>
+          Triggered {count} time(s)
+        </Button>
+      </Collapsible>
+    </div>
+  );
+}
+
+export function activate(context: mscode.ExtensionContext) {
+  const panel = mscode.window.sidebar.registerPanel({
+    activityBarId: 'acme.dashboard',
+    header: {
+      title: 'ACME TOOLS',
+      actions: [
+        {
+          id: 'acme.refresh',
+          icon: 'refresh',
+          onClick: () => mscode.window.showInformationMessage('Refreshed!'),
+        },
+      ],
+    },
+    sections: [
+      {
+        id: 'acme.mainSection',
+        title: 'CONTROLS',
+        defaultExpanded: true,
+        fillHeight: true,
+        content: () => <AcmeSidebarView />,
+      },
+    ],
+  });
+
+  context.subscriptions.push(panel);
+}
+```
+
+</Step>
+<Step title="Style cleanly with Mono Studio theme CSS variables">
+
+Never hardcode dark `#111` or light `#fff` backgrounds in sidebar views—always reference theme tokens such as `var(--ms-bg-side)`, `var(--ms-text-side)`, `var(--ms-border-light)`, and `var(--ms-accent)` so every user theme looks native.
+
+</Step>
+</Steps>
+
+For full `window.sidebar` and `@mscode/ui` signatures, see [Sidebar & Views API](/docs/api/window/sidebar-and-views) and [UI Toolkit](/docs/api/ui).
