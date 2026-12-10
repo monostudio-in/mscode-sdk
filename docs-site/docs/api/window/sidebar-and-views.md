@@ -7,7 +7,7 @@ Build complete sidebar panels with collapsible sections, add Activity Bar icons,
 
 ## `window.activityBar`
 
-Register an Activity Bar button with [`window.activityBar.registerItem(options)`](../typedoc/mscode/namespaces/window/namespaces/activityBar.md):
+Register an Activity Bar button with [`window.activityBar.registerItem(options)`](../typedoc/mscode/index.md#mscodeapi):
 
 | Option | Description |
 | :--- | :--- |
@@ -23,7 +23,7 @@ Listen for changes with `window.activityBar.onDidChangeItems(handler)`.
 
 ## `window.sidebar`
 
-The [`window.sidebar`](../typedoc/mscode/namespaces/window/namespaces/sidebar.md) namespace manages panels, collapsible sections, and section header actions:
+The [`window.sidebar`](../typedoc/mscode/index.md#mscodeapi) namespace manages panels, collapsible sections, and section header actions:
 
 - `registerPanel(panelDef)` — Binds a `SidebarPanelDef` (`activityBarId`, `header`, `sections`) to an Activity Bar icon.
 - `addSection(activityBarId, sectionDef)` / `removeSection` / `updateSection` / `setSectionVisibility`
@@ -65,7 +65,7 @@ const tree = mscode.window.createTreeView('acme.schemaTree', {
 
 ## `window.fileDecorations`
 
-Attach status letters and folder indicator dots in Explorer via [`window.fileDecorations`](../typedoc/mscode/namespaces/window/namespaces/fileDecorations.md):
+Attach status letters and folder indicator dots in Explorer via [`window.fileDecorations`](../typedoc/mscode/index.md#mscodeapi):
 
 - `set(path, { badge, color, tooltip?, propagate? })`
 - `setBulk(entries)`

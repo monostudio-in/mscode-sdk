@@ -3,7 +3,7 @@ title: mscode.app
 sidebar_label: app
 ---
 
-The [`app`](./typedoc/mscode/namespaces/app.md) namespace provides native Android hardware-navigation and application lifecycle hooks.
+The [`app`](./typedoc/mscode/index.md#mscodeapi) namespace provides native Android hardware-navigation and application lifecycle hooks.
 
 ## Methods
 
@@ -42,4 +42,4 @@ mscode.app.exitApp();
 
 ## Reference
 
-- [TypeDoc: `app` namespace](./typedoc/mscode/namespaces/app.md)
+- [TypeDoc: `app` namespace](./typedoc/mscode/index.md#mscodeapi)

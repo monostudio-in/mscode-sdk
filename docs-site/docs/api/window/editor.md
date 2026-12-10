@@ -7,14 +7,14 @@ Inspect and edit active documents via `window.activeTextEditor`, open or switch 
 
 ## Active Text Editor
 
-- `window.activeTextEditor` — Currently focused [`TextEditor`](../typedoc/mscode/index.md#texteditor) or `undefined`.
+- `window.activeTextEditor` — Currently focused `TextEditor` or `undefined`.
 - `window.onDidChangeActiveTextEditor(handler)` — Fires when the user switches editor tabs.
 
 Inside an active editor:
 
 | Member | Description |
 | :--- | :--- |
-| `editor.document` | [`TextDocument`](../typedoc/mscode/index.md#textdocument) (`uri`, `fsPath`, `fileName`, `languageId`, `version`, `isDirty`, `eol`, `lineCount`, `lineAt`, `offsetAt`, `positionAt`, `getText`). |
+| `editor.document` | `TextDocument` (`uri`, `fsPath`, `fileName`, `languageId`, `version`, `isDirty`, `eol`, `lineCount`, `lineAt`, `offsetAt`, `positionAt`, `getText`). |
 | `editor.selection` / `editor.selections` | Active selection ranges (`start`, `end`, `anchor`, `active`, `isEmpty`). |
 | `editor.cursor` | `{ line, column }`. |
 | `editor.options` | `{ tabSize, insertSpaces }`. |
@@ -35,7 +35,7 @@ if (editor) {
 
 | Member | Description |
 | :--- | :--- |
-| `window.tabs` | Array of open [`Tab`](../typedoc/mscode/index.md#tab) objects. |
+| `window.tabs` | Array of open `Tab` objects. |
 | `window.activeTab` | Currently focused `Tab \| undefined`. |
 | `window.openTab(tabOptions)` | Open or focus a tab (`id`, `title`, `type`, `filePath`, `diffData`, `icon`, etc.). |
 | `window.focusTab(tabId)` | Switch focus to an open tab. |
@@ -62,4 +62,4 @@ You can inspect registered previewers with `window.listPreviewers()`.
 
 ## Reference
 
-- [TypeDoc: `window` namespace](../typedoc/mscode/namespaces/window/index.md)
+- [TypeDoc: `window` namespace](../typedoc/mscode/index.md#mscodeapi)

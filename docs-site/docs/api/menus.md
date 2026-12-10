@@ -3,7 +3,7 @@ title: mscode.menus
 sidebar_label: menus
 ---
 
-The [`menus`](./typedoc/mscode/namespaces/menus.md) namespace lets extensions inject buttons, context menu entries, toggles, and nested submenus into Mono Studio's toolbars, title bars, and tree menus.
+The [`menus`](./typedoc/mscode/index.md#mscodeapi) namespace lets extensions inject buttons, context menu entries, toggles, and nested submenus into Mono Studio's toolbars, title bars, and tree menus.
 
 ## Key Behaviors
 
@@ -14,7 +14,7 @@ The [`menus`](./typedoc/mscode/namespaces/menus.md) namespace lets extensions in
 
 ### `menus.registerItem(menuPath, item)`
 
-Registers a single [`MenuItem`](./typedoc/mscode/index.md#menuitem) at `menuPath`.
+Registers a single `MenuItem` at `menuPath`.
 
 ```ts
 import { menus, commands } from '@mscode/api';
@@ -56,4 +56,4 @@ const batch = menus.registerItems('editor/context', [
 
 - [Menus & Slot Paths Reference](/docs/build/menus-reference)
 - [Context Keys Reference](/docs/build/context-keys)
-- [TypeDoc: `menus` namespace](./typedoc/mscode/namespaces/menus.md)
+- [TypeDoc: `menus` namespace](./typedoc/mscode/index.md#mscodeapi)

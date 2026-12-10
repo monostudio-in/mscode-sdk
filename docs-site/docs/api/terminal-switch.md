@@ -3,7 +3,7 @@ title: mscode.terminalSwitch
 sidebar_label: terminalSwitch
 ---
 
-The [`terminalSwitch`](./typedoc/mscode/namespaces/terminalSwitch.md) namespace resolves and runs shell commands cleanly across Android's two execution environments:
+The [`terminalSwitch`](./typedoc/mscode/index.md#mscodeapi) namespace resolves and runs shell commands cleanly across Android's two execution environments:
 
 - `'native'` — Android native Termux runtime
 - `'proot'` — Isolated Alpine Linux (`proot`) container
@@ -41,4 +41,4 @@ if (!res.setupStarted) {
 ## Reference
 
 - [Tasks & Dual Backends Guide](/docs/build/tasks-and-terminal)
-- [TypeDoc: `terminalSwitch` namespace](./typedoc/mscode/namespaces/terminalSwitch.md)
+- [TypeDoc: `terminalSwitch` namespace](./typedoc/mscode/index.md#mscodeapi)

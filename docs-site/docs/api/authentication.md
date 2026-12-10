@@ -3,7 +3,7 @@ title: mscode.authentication
 sidebar_label: authentication
 ---
 
-The [`authentication`](./typedoc/mscode/namespaces/authentication.md) namespace gives extensions controlled access to the user's GitHub authentication session and profile.
+The [`authentication`](./typedoc/mscode/index.md#mscodeapi) namespace gives extensions controlled access to the user's GitHub authentication session and profile.
 
 ## Gatekeeper Behavior
 
@@ -19,7 +19,7 @@ Calling `authentication.getSession()` enforces user consent per extension:
 | :--- | :--- | :--- |
 | `authentication.getSession()` | `Promise<string \| null>` | Requests the user's GitHub token (prompts if needed). |
 | `authentication.hasAccess()` | `boolean` | Silent check: `true` if logged in globally and approved for this extension. |
-| `authentication.getUser()` | [`GitHubUser \| null`](./typedoc/mscode/index.md#githubuser) | Returns `login`, `name`, `email`, `avatar_url` when access is granted. |
+| `authentication.getUser()` | `GitHubUser \| null` | Returns `login`, `name`, `email`, `avatar_url` when access is granted. |
 | `authentication.onDidChangeSessions(handler)` | `Disposable` | Fires with `(accessGranted: boolean)` when login or per-extension permissions change. |
 
 ## Example
@@ -44,4 +44,4 @@ export async function fetchMyRepos() {
 
 ## Reference
 
-- [TypeDoc: `authentication` namespace](./typedoc/mscode/namespaces/authentication.md)
+- [TypeDoc: `authentication` namespace](./typedoc/mscode/index.md#mscodeapi)

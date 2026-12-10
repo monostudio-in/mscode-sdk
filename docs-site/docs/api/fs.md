@@ -3,7 +3,7 @@ title: mscode.fs
 sidebar_label: fs
 ---
 
-The [`fs`](./typedoc/mscode/index.md#filesystemapi) API provides cross-platform file and directory operations inside Mono Studio's extension sandbox (works identically in Android WebView/Capacitor and browser preview).
+The `fs` API provides cross-platform file and directory operations inside Mono Studio's extension sandbox (works identically in Android WebView/Capacitor and browser preview).
 
 :::note No Node `fs`
 Standard Node.js `fs` / `node:fs` modules are not available inside Mono Studio extensions. Always use `mscode.fs`.
@@ -43,4 +43,4 @@ if (root) {
 
 ## Reference
 
-- [TypeDoc: `FileSystemAPI`](./typedoc/mscode/index.md#filesystemapi)
+- TypeDoc: `FileSystemAPI`

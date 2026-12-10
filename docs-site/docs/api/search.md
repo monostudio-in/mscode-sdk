@@ -3,7 +3,7 @@ title: mscode.search
 sidebar_label: search
 ---
 
-The [`search`](./typedoc/mscode/namespaces/search.md) namespace provides full-text workspace search, silent background grep (`search.search`), and multi-file replace (`search.replaceInFiles`).
+The [`search`](./typedoc/mscode/index.md#mscodeapi) namespace provides full-text workspace search, silent background grep (`search.search`), and multi-file replace (`search.replaceInFiles`).
 
 ## Methods
 
@@ -35,4 +35,4 @@ mscode.window.toast.info(`Found ${todos.length} file(s) with TODO comments`);
 
 ## Reference
 
-- [TypeDoc: `search` namespace](./typedoc/mscode/namespaces/search.md)
+- [TypeDoc: `search` namespace](./typedoc/mscode/index.md#mscodeapi)

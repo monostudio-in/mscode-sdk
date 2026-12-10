@@ -3,7 +3,7 @@ title: mscode.window Overview
 sidebar_label: window Overview
 ---
 
-The [`window`](../typedoc/mscode/namespaces/window/index.md) namespace is the workbench UI surface for Mono Studio extensions.
+The [`window`](../typedoc/mscode/index.md#mscodeapi) namespace is the workbench UI surface for Mono Studio extensions.
 
 ## Sub-Modules & Guides
 
@@ -35,4 +35,4 @@ export function activate(context: mscode.ExtensionContext) {
 
 ## Reference
 
-- [TypeDoc: `window` namespace](../typedoc/mscode/namespaces/window/index.md)
+- [TypeDoc: `window` namespace](../typedoc/mscode/index.md#mscodeapi)

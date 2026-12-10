@@ -60,4 +60,4 @@ export function QueryPanel() {
 
 ## Reference
 
-- [TypeDoc: `ui` namespace](./typedoc/mscode/namespaces/ui/index.md)
+- [TypeDoc: `ui` namespace](./typedoc/mscode/index.md#mscodeapi)

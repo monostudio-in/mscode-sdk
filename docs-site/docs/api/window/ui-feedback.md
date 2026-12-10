@@ -7,7 +7,7 @@ Engage users cleanly across mobile and desktop form factors using Mono Studio's 
 
 ## `window.toast`
 
-Non-blocking corner notifications ([TypeDoc](../typedoc/mscode/namespaces/window/namespaces/toast.md)):
+Non-blocking corner notifications ([TypeDoc](../typedoc/mscode/index.md#mscodeapi)):
 
 - `window.toast.show(message, options?)`
 - `window.toast.success(message, options?)`
@@ -26,7 +26,7 @@ mscode.window.toast.success('Uploaded 42 KB', { duration: 3000 });
 
 ## `window.notification`
 
-Persistent notifications and progress indicators ([TypeDoc](../typedoc/mscode/namespaces/window/namespaces/notification.md)):
+Persistent notifications and progress indicators ([TypeDoc](../typedoc/mscode/index.md#mscodeapi)):
 
 - `window.notification.showInformationMessage(message, ...items)` (also `window.showInformationMessage`)
 - `window.notification.showErrorMessage(message, fullMessage?)` (also `window.showErrorMessage`)
@@ -47,7 +47,7 @@ Events: `window.onDidOpenFilePicker` and `window.onDidCloseFilePicker`.
 
 ## `window.statusBar`
 
-Pin live status indicators on `'left'` or `'right'` ([TypeDoc](../typedoc/mscode/namespaces/window/namespaces/statusBar.md)):
+Pin live status indicators on `'left'` or `'right'` ([TypeDoc](../typedoc/mscode/index.md#mscodeapi)):
 
 ```ts
 const item = mscode.window.statusBar.registerItem({

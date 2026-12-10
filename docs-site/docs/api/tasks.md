@@ -3,13 +3,13 @@ title: mscode.tasks
 sidebar_label: tasks
 ---
 
-The [`tasks`](./typedoc/mscode/namespaces/tasks.md) namespace executes shell commands and background build/test/linter processes across Android native (`'native'`) and Alpine Linux (`'proot'`) backends, streaming stdout/stderr directly to Output channels or custom callbacks.
+The [`tasks`](./typedoc/mscode/index.md#mscodeapi) namespace executes shell commands and background build/test/linter processes across Android native (`'native'`) and Alpine Linux (`'proot'`) backends, streaming stdout/stderr directly to Output channels or custom callbacks.
 
 ## Methods
 
 ### `tasks.runInBackground(command, options?)`
 
-Runs a command asynchronously and returns a [`TaskExecution`](./typedoc/mscode/index.md#taskexecution) handle (`{ command, result: Promise<{ exitCode }>, terminate() }`).
+Runs a command asynchronously and returns a `TaskExecution` handle (`{ command, result: Promise<{ exitCode }>, terminate() }`).
 
 | Option | Type | Description |
 | :--- | :--- | :--- |
@@ -52,4 +52,4 @@ const exec = mscode.tasks.execute(
 
 - [Tasks & Dual Backends Guide](/docs/build/tasks-and-terminal)
 - [mscode.terminalSwitch API](./terminal-switch.md)
-- [TypeDoc: `tasks` namespace](./typedoc/mscode/namespaces/tasks.md)
+- [TypeDoc: `tasks` namespace](./typedoc/mscode/index.md#mscodeapi)

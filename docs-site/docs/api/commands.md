@@ -3,7 +3,7 @@ title: mscode.commands
 sidebar_label: commands
 ---
 
-The [`commands`](./typedoc/mscode/namespaces/commands.md) namespace registers actions callable from the Command Palette (`Ctrl+Shift+P`), menus, keybindings, or other extensions, and executes built-in workbench or Mono Editor commands.
+The [`commands`](./typedoc/mscode/index.md#mscodeapi) namespace registers actions callable from the Command Palette (`Ctrl+Shift+P`), menus, keybindings, or other extensions, and executes built-in workbench or Mono Editor commands.
 
 ## Methods
 
@@ -66,5 +66,5 @@ const status = await mscode.commands.executeCommand<string>('acme.sayHello', 'Am
 
 ## Reference
 
-- [TypeDoc: `commands` namespace](./typedoc/mscode/namespaces/commands.md)
-- [CommandMetadata interface](./typedoc/mscode/index.md#commandmetadata)
+- [TypeDoc: `commands` namespace](./typedoc/mscode/index.md#mscodeapi)
+- CommandMetadata interface

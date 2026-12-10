@@ -240,4 +240,207 @@ export const GLOBAL_CSS = `
   .ds-slide-in {
     animation: ds-slide-in 0.25s ease forwards;
   }
+
+  /* ── SaaS Publisher Console Layout & Responsive Grids ── */
+  .ms-pub-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: calc(100vh - 60px);
+    background: ${DS.bg};
+  }
+
+  .ms-pub-sidebar {
+    background: ${DS.surface};
+    border-right: 1px solid ${DS.border};
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .ms-pub-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ms-pub-nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: ${DS.radius2};
+    border: 1px solid transparent;
+    background: transparent;
+    color: ${DS.textMuted};
+    font-family: ${DS.fontSans};
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .ms-pub-nav-btn:hover {
+    background: ${DS.surface2};
+    color: ${DS.text};
+  }
+
+  .ms-pub-nav-btn.is-active {
+    background: ${DS.accentDim};
+    color: #fff;
+    border-color: ${DS.accent}40;
+  }
+
+  .ms-pub-main {
+    min-width: 0;
+    padding: 28px 32px 64px;
+    max-width: 1220px;
+    width: 100%;
+  }
+
+  .ms-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .ms-table-row {
+    transition: background 0.12s ease;
+  }
+
+  .ms-table-row:hover {
+    background: ${DS.surface2};
+  }
+
+  .ms-preview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .ms-md-body h1,
+  .ms-md-body h2,
+  .ms-md-body h3,
+  .ms-md-body h4 {
+    color: #fff;
+    margin-top: 1.25em;
+    margin-bottom: 0.5em;
+    line-height: 1.3;
+  }
+
+  .ms-md-body h1:first-child,
+  .ms-md-body h2:first-child,
+  .ms-md-body h3:first-child {
+    margin-top: 0;
+  }
+
+  .ms-md-body p,
+  .ms-md-body ul,
+  .ms-md-body ol {
+    margin-top: 0;
+    margin-bottom: 0.9em;
+    color: ${DS.text};
+  }
+
+  .ms-md-body a {
+    color: ${DS.accent};
+  }
+
+  .ms-md-body code {
+    font-family: ${DS.fontMono};
+    font-size: 0.88em;
+    background: ${DS.bg};
+    border: 1px solid ${DS.border};
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .ms-md-body pre {
+    background: ${DS.bg};
+    border: 1px solid ${DS.border};
+    border-radius: ${DS.radius2};
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin-bottom: 1em;
+  }
+
+  .ms-md-body pre code {
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+
+  .ms-md-body blockquote {
+    margin: 0 0 1em;
+    padding: 8px 14px;
+    border-left: 2px solid ${DS.borderBright};
+    color: ${DS.textMuted};
+    background: ${DS.surface2};
+  }
+
+  .ms-md-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1em;
+    font-size: 13px;
+  }
+
+  .ms-md-body th,
+  .ms-md-body td {
+    border: 1px solid ${DS.border};
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  @media (max-width: 1024px) {
+    .ms-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ms-pub-shell {
+      grid-template-columns: 1fr;
+    }
+    .ms-pub-sidebar {
+      border-right: none;
+      border-bottom: 1px solid ${DS.border};
+      padding: 16px;
+      gap: 14px;
+    }
+    .ms-pub-nav-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ms-pub-nav-btn {
+      width: auto;
+    }
+    .ms-pub-sidebar-footer {
+      display: none !important;
+    }
+    .ms-pub-main {
+      padding: 20px 16px 48px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .ms-preview-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .ms-preview-grid > div {
+      border-right: none !important;
+      border-bottom: 1px solid ${DS.border};
+    }
+    .ms-keygen-grid,
+    .ms-override-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .ms-kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 `;

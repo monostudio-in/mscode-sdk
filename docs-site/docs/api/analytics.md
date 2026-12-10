@@ -3,7 +3,7 @@ title: mscode.analytics
 sidebar_label: analytics
 ---
 
-The [`analytics`](./typedoc/mscode/namespaces/analytics.md) namespace provides **opt-in, local-only** IndexedDB coding telemetry queries (disabled by default until the user turns analytics on in Settings). Use it to build project activity dashboards, LOC breakdowns, and Git/diagnostic trend panels without sending any data off-device.
+The [`analytics`](./typedoc/mscode/index.md#mscodeapi) namespace provides **opt-in, local-only** IndexedDB coding telemetry queries (disabled by default until the user turns analytics on in Settings). Use it to build project activity dashboards, LOC breakdowns, and Git/diagnostic trend panels without sending any data off-device.
 
 ## Signal Check Methods
 
@@ -28,4 +28,4 @@ The [`analytics`](./typedoc/mscode/namespaces/analytics.md) namespace provides *
 
 ## Reference
 
-- [TypeDoc: `analytics` namespace](./typedoc/mscode/namespaces/analytics.md)
+- [TypeDoc: `analytics` namespace](./typedoc/mscode/index.md#mscodeapi)

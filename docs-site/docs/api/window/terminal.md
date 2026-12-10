@@ -9,7 +9,7 @@ Extensions can spawn interactive shell tabs via `window.createTerminal()` and lo
 
 ### Properties & Events
 
-- `window.terminals` — Array of active [`Terminal`](../typedoc/mscode/index.md#terminal) instances.
+- `window.terminals` — Array of active `Terminal` instances.
 - `window.activeTerminal` — Currently focused terminal (`Terminal | undefined`).
 - `window.onDidOpenTerminal(handler)`
 - `window.onDidCloseTerminal(handler)` — Receives `{ id: string; exitCode?: number }`.
@@ -17,7 +17,7 @@ Extensions can spawn interactive shell tabs via `window.createTerminal()` and lo
 
 ### `window.createTerminal(options?)`
 
-Accepts either a title string or [`TerminalOptions`](../typedoc/mscode/index.md#terminaloptions) (`name`, `cwd`, `shell`, `show`):
+Accepts either a title string or `TerminalOptions` (`name`, `cwd`, `shell`, `show`):
 
 ```ts
 const term = mscode.window.createTerminal({
@@ -49,7 +49,7 @@ When your command requires Linux binaries on Android (for example `php`, `python
 
 ### `window.createOutputChannel(name)`
 
-Returns an [`OutputChannel`](../typedoc/mscode/index.md#outputchannel) with `append()`, `appendLine()`, `clear()`, `show()`, `onDidKill()`, `clearKillHandler()`, and `dispose()`:
+Returns an `OutputChannel` with `append()`, `appendLine()`, `clear()`, `show()`, `onDidKill()`, `clearKillHandler()`, and `dispose()`:
 
 ```ts
 const channel = mscode.window.createOutputChannel('Acme Build');
@@ -63,4 +63,4 @@ channel.onDidKill(() => {
 
 ## Reference
 
-- [TypeDoc: `window` namespace](../typedoc/mscode/namespaces/window/index.md)
+- [TypeDoc: `window` namespace](../typedoc/mscode/index.md#mscodeapi)

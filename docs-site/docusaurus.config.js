@@ -1,7 +1,7 @@
 import { themes as prismThemes } from 'prism-react-renderer';
 require('dotenv').config();
 
-const BASE_URL = process.env.DOCS_BASE_URL || '/website/';
+const BASE_URL = process.env.DOCS_BASE_URL || '/';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {

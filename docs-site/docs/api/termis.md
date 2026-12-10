@@ -3,7 +3,7 @@ title: mscode.termis
 sidebar_label: termis
 ---
 
-The [`termis`](./typedoc/mscode/namespaces/termis.md) namespace controls Mono Studio's integrated **Termis** panel container (`'terminal' | 'output' | 'problems'`) across all dockable placements.
+The [`termis`](./typedoc/mscode/index.md#mscodeapi) namespace controls Mono Studio's integrated **Termis** panel container (`'terminal' | 'output' | 'problems'`) across all dockable placements.
 
 ## State Properties
 
@@ -41,4 +41,4 @@ mscode.termis.openPanel('output', { location: 'bottom-bar' });
 
 ## Reference
 
-- [TypeDoc: `termis` namespace](./typedoc/mscode/namespaces/termis.md)
+- [TypeDoc: `termis` namespace](./typedoc/mscode/index.md#mscodeapi)
