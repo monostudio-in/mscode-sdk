@@ -22,6 +22,6 @@ Whether you want to **code on Android**, preview full-stack apps with **Mono Bro
 
 ## Community & Source
 
-- **Source Code**: [github.com/cranonic/mscode](https://github.com/cranonic/mscode)
+- **Source Code**: [github.com/monostudio-in/mscode](https://github.com/monostudio-in/mscode)
 - **Telegram Community**: [t.me/monostudio_in](https://t.me/monostudio_in)
 - **Extension Marketplace**: [Extension Store](/store)

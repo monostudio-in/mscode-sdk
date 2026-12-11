@@ -52,18 +52,9 @@ declare module '@mscode/api' {
     translations: ExtensionLocalizationTranslation[];
   }
 
-  export interface ExtensionLanguageContribution {
-    id: string;
-    extensions?: string[];
-    aliases?: string[];
-    filenames?: string[];
-    configuration?: string;
-  }
-
   export interface ExtensionContributions {
     commands?: ExtensionCommandContribution[] | string;
     configuration?: Record<string, ConfigurationProperty> | IConfigurationSection | string;
-    languages?: ExtensionLanguageContribution[];
     themes?: ExtensionColorThemeContribution[];
     iconThemes?: ExtensionIconThemeContribution[];
     productIconThemes?: ExtensionIconThemeContribution[];
@@ -129,13 +120,12 @@ declare module '@mscode/api' {
 
   /**
    * Complete typed surface of the Mono Studio Extension Runtime API (`mscode` / `@mscode/api`).
-   * Covers all 21 runtime modules exposed by `createMSCodeAPI()`.
+   * Covers all 20 runtime modules exposed by `createMSCodeAPI()`.
    */
   export interface MSCodeAPI {
     readonly app: typeof app;
     readonly lsp: typeof lsp;
     readonly commands: typeof commands;
-    readonly keybindings: typeof keybindings;
     readonly workspace: typeof workspace;
     readonly tasks: typeof tasks;
     readonly terminalSwitch: typeof terminalSwitch;

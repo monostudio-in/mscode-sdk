@@ -171,8 +171,8 @@ function HomepageHeader() {
 
         <Reveal delay={0.24}>
           <div className="ms-badges" style={{ marginTop: 28, marginBottom: 0 }}>
-            <a href="https://github.com/cranonic/mscode" className="ms-badge" target="_blank" rel="noopener noreferrer">
-              {Icons.github} cranonic/mscode
+            <a href="https://github.com/monostudio-in/mscode" className="ms-badge" target="_blank" rel="noopener noreferrer">
+              {Icons.github} monostudio-in/mscode
             </a>
             <a href="https://t.me/monostudio_in" className="ms-badge" target="_blank" rel="noopener noreferrer">
               {Icons.telegram} Telegram Community
@@ -591,7 +591,7 @@ function PlatformSection() {
                 'IndexedDB virtual filesystem + web preview',
                 'Web Worker LSP for TypeScript, HTML, CSS & JSON',
                 'Instant workspace & theme inspection',
-                'Open-source at github.com/cranonic/mscode',
+                'Open-source at github.com/monostudio-in/mscode',
               ].map((f) => (
                 <li key={f} className="ms-platform-feat">
                   <span className="ms-feat-check" style={{ background: 'rgba(59,130,246,0.14)', color: 'var(--ms-accent)' }}>
@@ -630,7 +630,7 @@ function FinalCTA() {
           <a href="https://t.me/monostudio_in" className="ms-btn-outline" target="_blank" rel="noopener noreferrer">
             Telegram
           </a>
-          <a href="https://github.com/cranonic/mscode" className="ms-btn-outline" target="_blank" rel="noopener noreferrer">
+          <a href="https://github.com/monostudio-in/mscode" className="ms-btn-outline" target="_blank" rel="noopener noreferrer">
             {Icons.github} GitHub
           </a>
         </div>

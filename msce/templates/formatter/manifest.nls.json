@@ -1,0 +1,5 @@
+{
+  "ext.name": "{{EXT_NAME}}",
+  "ext.description": "{{EXT_DESC}}",
+  "cmd.format": "{{EXT_NAME}}: Format Document"
+}

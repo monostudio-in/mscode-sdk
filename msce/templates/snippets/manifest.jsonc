@@ -1,0 +1,30 @@
+{
+  "id":          "{{EXT_ID}}",
+  "name":        "{{EXT_NAME}}",
+  "version":     "{{VERSION}}",
+  "description": "{{EXT_DESC}}",
+  "category":    "Snippets",
+  "tags":        ["snippets", "productivity", "autocomplete"],
+  "icon":        "assets/logo.png",
+  "iconLetter":  "{{ICON_LETTER}}",
+
+  // Pure snippet extensions don't need a JavaScript/TypeScript entry point.
+  // msce package automatically bundles static manifest + snippet files.
+
+  "readme":      "README.md",
+  "changelog":   "CHANGELOG.md",
+  "license":     "LICENSE.txt",
+
+  "contributes": {
+    "snippets": [
+      {
+        "language": "javascript",
+        "path": "./snippets/javascript.json"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/javascript.json"
+      }
+    ]
+  }
+}

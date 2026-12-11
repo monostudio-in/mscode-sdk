@@ -1,0 +1,9 @@
+{
+  "id": "{{EXT_ID}}.icons",
+  "name": "{{EXT_NAME}}",
+  "iconDefinitions": {
+    "sparkle": {
+      "iconPath": "./sparkle.svg"
+    }
+  }
+}

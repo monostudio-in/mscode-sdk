@@ -1,5 +1,9 @@
 import JSZip from 'jszip';
 import semver from 'semver';
+import { resolveNlsDeep, resolveNlsString, type NlsLocaleMap } from '@site/src/utils/nlsResolver';
+
+const MAX_PACKAGE_BYTES = 50 * 1024 * 1024; // 50 MB
+const SEGMENT_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export interface ParsedMsxtPackage {
   file: File;
@@ -15,6 +19,7 @@ export interface ParsedMsxtPackage {
   tags: string[];
   activates: string[];
   main?: string;
+  minAppVersion?: string;
   iconDataUrl?: string;
   iconPath?: string;
   readme: string;
@@ -24,6 +29,7 @@ export interface ParsedMsxtPackage {
   license: string;
   hasLicense: boolean;
   contributes: Record<string, any>;
+  manifestNls: NlsLocaleMap;
   manifestRaw: Record<string, any>;
   fileCount: number;
   filesPreview: string[];
@@ -92,7 +98,6 @@ function findZipEntry(zip: JSZip, candidates: string[]): JSZip.JSZipObject | nul
     const hit = normalizedMap.get(normalizeEntryPath(candidate));
     if (hit) return hit;
   }
-  // Fallback: match by basename if nested inside a single top-level wrapper folder
   for (const candidate of candidates) {
     const target = normalizeEntryPath(candidate);
     for (const [key, entry] of normalizedMap.entries()) {
@@ -104,19 +109,69 @@ function findZipEntry(zip: JSZip, candidates: string[]): JSZip.JSZipObject | nul
 
 function guessMime(path: string): string {
   const lower = path.toLowerCase();
-  if (lower.endsWith('.svg')) return 'image/svg+xml';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
   if (lower.endsWith('.gif')) return 'image/gif';
   return 'image/png';
 }
 
+async function extractManifestNls(zip: JSZip): Promise<NlsLocaleMap> {
+  const nlsMap: NlsLocaleMap = {};
+  const entries: Array<{ path: string; entry: JSZip.JSZipObject }> = [];
+  zip.forEach((rel, entry) => {
+    if (!entry.dir) entries.push({ path: rel, entry });
+  });
+
+  for (const { path, entry } of entries) {
+    const baseName = path.split('/').pop() || '';
+    const match = /^(?:manifest|package)\.nls(?:\.([a-z0-9_-]+))?\.json$/i.exec(baseName);
+    if (!match) continue;
+    try {
+      const text = await entry.async('string');
+      const parsed = JSON.parse(stripJsonc(text));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const localeKey = match[1] ? match[1].toLowerCase().replace(/_/g, '-') : 'default';
+        const dict: Record<string, string> = {};
+        for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+          if (typeof v === 'string') dict[k] = v;
+          else if (v && typeof v === 'object' && typeof (v as { message?: unknown }).message === 'string') {
+            dict[k] = (v as { message: string }).message;
+          }
+        }
+        if (Object.keys(dict).length > 0) {
+          nlsMap[localeKey] = { ...(nlsMap[localeKey] || {}), ...dict };
+        }
+      }
+    } catch {
+      // Ignore malformed optional nls bundle during client preview
+    }
+  }
+
+  return nlsMap;
+}
+
 export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
+  const validationErrors: string[] = [];
+  const validationWarnings: string[] = [];
+
+  if (file.size > MAX_PACKAGE_BYTES) {
+    validationErrors.push(`Archive size (${formatBytes(file.size)}) exceeds the 50 MB Marketplace limit.`);
+  }
+
   const zip = await JSZip.loadAsync(file);
   const allFiles: string[] = [];
   zip.forEach((rel, entry) => {
-    if (!entry.dir) allFiles.push(rel);
+    if (!entry.dir) {
+      allFiles.push(rel);
+      if (rel.includes('..') || rel.startsWith('/') || rel.startsWith('\\')) {
+        validationErrors.push(`Unsafe archive path detected: "${rel}".`);
+      }
+    }
   });
+
+  if (allFiles.length > 5000) {
+    validationErrors.push(`Archive contains ${allFiles.length} entries (maximum 5,000 allowed).`);
+  }
 
   const manifestEntry = findZipEntry(zip, ['manifest.json', 'manifest.jsonc']);
   if (!manifestEntry) {
@@ -131,31 +186,41 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
     throw new Error(`Invalid manifest JSON: ${err?.message || 'parse error'}`);
   }
 
-  const validationErrors: string[] = [];
-  const validationWarnings: string[] = [];
+  const manifestNls = await extractManifestNls(zip);
 
-  const id = typeof manifest.id === 'string' ? manifest.id.trim() : '';
-  const name = typeof manifest.name === 'string' ? manifest.name.trim() : '';
+  const id = typeof manifest.id === 'string' ? manifest.id.trim().toLowerCase() : '';
+  const rawName = typeof manifest.name === 'string' ? manifest.name.trim() : '';
+  const rawDescription = typeof manifest.description === 'string' ? manifest.description : '';
   const version = typeof manifest.version === 'string' ? manifest.version.trim() : '';
   const publisher =
     typeof manifest.publisher === 'string' && manifest.publisher.trim()
-      ? manifest.publisher.trim()
+      ? manifest.publisher.trim().toLowerCase()
       : id.includes('.')
         ? id.split('.')[0]
         : '';
 
-  if (!id || !/^[a-z0-9][a-z0-9._-]*$/i.test(id)) {
-    validationErrors.push('manifest.id is missing or contains invalid characters.');
+  const segments = id.split('.');
+  if (!id || segments.length < 1 || segments.length > 3 || !segments.every((s) => SEGMENT_RE.test(s) && s.length <= 64)) {
+    validationErrors.push('manifest.id must be 1–3 dot-separated lowercase alphanumeric/hyphen segments (e.g. "language-support.cpp" or "code-runner").');
   }
-  if (!name) {
+  if (!rawName) {
     validationErrors.push('manifest.name is required.');
   }
   if (!version || !semver.valid(version)) {
     validationErrors.push('manifest.version must be a valid SemVer string (for example 1.0.0).');
   }
   if (!publisher) {
-    validationWarnings.push('manifest.publisher is not set; your publisher handle will be applied.');
+    validationWarnings.push('manifest.publisher is not set; your publisher namespace will be applied.');
   }
+
+  const resolvedName = resolveNlsString(rawName || id || file.name, manifestNls, 'en', id);
+  const resolvedDescription = resolveNlsString(rawDescription, manifestNls, 'en', id);
+  const resolvedContributes = resolveNlsDeep(
+    manifest.contributes && typeof manifest.contributes === 'object' ? manifest.contributes : {},
+    manifestNls,
+    'en',
+    id,
+  );
 
   const readmeCandidates = [
     typeof manifest.readme === 'string' ? manifest.readme : '',
@@ -203,14 +268,25 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
 
   if (typeof rawIcon === 'string' && rawIcon.trim()) {
     iconPath = rawIcon.trim();
-    const iconEntry = findZipEntry(zip, [iconPath]);
-    if (iconEntry) {
-      const b64 = await iconEntry.async('base64');
-      iconDataUrl = `data:${guessMime(iconPath)};base64,${b64}`;
+    if (iconPath.toLowerCase().endsWith('.svg')) {
+      validationErrors.push('SVG extension icons are rejected for security. Please use a PNG, WebP, or JPG icon.');
     } else {
-      validationWarnings.push(`Referenced icon asset "${iconPath}" was not found inside the archive.`);
+      const iconEntry = findZipEntry(zip, [iconPath]);
+      if (iconEntry) {
+        const b64 = await iconEntry.async('base64');
+        iconDataUrl = `data:${guessMime(iconPath)};base64,${b64}`;
+      } else {
+        validationWarnings.push(`Referenced icon asset "${iconPath}" was not found inside the archive.`);
+      }
     }
   }
+
+  const minAppVersion =
+    typeof manifest.minAppVersion === 'string'
+      ? manifest.minAppVersion.trim()
+      : typeof manifest.engines?.mscode === 'string'
+        ? manifest.engines.mscode.trim()
+        : undefined;
 
   return {
     file,
@@ -218,14 +294,15 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
     sizeBytes: file.size,
     sizeFormatted: formatBytes(file.size),
     id,
-    name: name || id || file.name,
+    name: resolvedName || id || file.name,
     publisher,
     version: version || '0.0.0',
-    description: typeof manifest.description === 'string' ? manifest.description : '',
+    description: resolvedDescription,
     category: typeof manifest.category === 'string' && manifest.category.trim() ? manifest.category.trim() : 'Other',
     tags: Array.isArray(manifest.tags) ? manifest.tags.map(String) : [],
     activates: Array.isArray(manifest.activates) ? manifest.activates.map(String) : [],
     main: typeof manifest.main === 'string' ? manifest.main : undefined,
+    minAppVersion,
     iconDataUrl,
     iconPath,
     readme,
@@ -234,7 +311,8 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
     hasChangelog: Boolean(changelog.trim()),
     license,
     hasLicense: Boolean(license.trim()),
-    contributes: manifest.contributes && typeof manifest.contributes === 'object' ? manifest.contributes : {},
+    contributes: resolvedContributes,
+    manifestNls,
     manifestRaw: manifest,
     fileCount: allFiles.length,
     filesPreview: allFiles.slice(0, 60),

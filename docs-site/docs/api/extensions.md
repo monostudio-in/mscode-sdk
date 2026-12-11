@@ -21,9 +21,9 @@ The [`extensions`](./typedoc/mscode/index.md#mscodeapi) namespace inspects insta
 import * as mscode from '@mscode/api';
 
 export async function ensureCompanionExtension() {
-  const prettier = mscode.extensions.getExtension('cranonic.prettier-mscode');
+  const prettier = mscode.extensions.getExtension('monostudio-in.prettier-mscode');
   if (!prettier) {
-    const installed = await mscode.extensions.installExtension('cranonic.prettier-mscode');
+    const installed = await mscode.extensions.installExtension('monostudio-in.prettier-mscode');
     if (installed) {
       mscode.window.toast.success('Prettier helper installed');
     }

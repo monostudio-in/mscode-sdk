@@ -2,31 +2,43 @@ import React, { useEffect, useRef, useState } from 'react';
 import semver from 'semver';
 import { DS } from './_ds';
 import { parseMsxtArchive, type ParsedMsxtPackage } from './msxtParser';
-import { ExtensionPreviewPane } from './ExtensionPreviewPane';
+import { ExtensionPreviewPane, type ExtensionVersionSummary } from './ExtensionPreviewPane';
 import { supabase, isSupabaseConfigured } from '@site/src/hooks/useAuth';
 
 export interface PublisherExtensionRow {
   id: string;
   name: string;
   publisher: string;
-  publisher_id?: string;
-  version: string;
+  owner_id?: string;
+  latest_version?: string;
+  status?: string;
   category?: string;
-  description?: string;
-  downloads?: number;
-  rating?: number;
-  zip_size?: string;
-  file_url?: string;
-  icon?: string;
-  readme?: string;
-  changelog?: string;
-  license?: string;
-  contributes?: Record<string, any>;
-  activates?: string[];
-  tags?: string[];
+  short_description?: string;
+  downloads_total?: number;
+  rating_avg?: number;
+  rating_count?: number;
+  icon_url?: string;
+  icon_url_large?: string;
   is_verified?: boolean;
+  tags?: string[];
   created_at?: string;
   updated_at?: string;
+  latest?: {
+    version: string;
+    status: string;
+    sha256?: string | null;
+    size_bytes?: number | null;
+    min_app_version?: string | null;
+    yanked_reason?: string | null;
+    readme?: string | null;
+    changelog?: string | null;
+    license?: string | null;
+    manifest?: Record<string, any> | null;
+    manifest_nls?: Record<string, any> | null;
+    published_at?: string | null;
+    release_tag?: string | null;
+  };
+  versions?: ExtensionVersionSummary[];
 }
 
 interface PublishDropzonePanelProps {
@@ -45,8 +57,19 @@ const CATEGORIES = [
   'Linters',
   'Snippets',
   'AI',
+  'Debuggers',
   'Other',
 ];
+
+type PublishStage =
+  | 'idle'
+  | 'initializing'
+  | 'uploading'
+  | 'finalizing'
+  | 'processing'
+  | 'published'
+  | 'pending_review'
+  | 'failed';
 
 export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   publisherHandle,
@@ -57,6 +80,8 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   onCancel,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pollTimerRef = useRef<number | null>(null);
+
   const [mode, setMode] = useState<'new' | 'update'>(initialUpdateTargetId ? 'update' : 'new');
   const [targetId, setTargetId] = useState<string>(initialUpdateTargetId || (existingExtensions[0]?.id ?? ''));
   const [dragActive, setDragActive] = useState(false);
@@ -66,8 +91,9 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
 
   const [categoryOverride, setCategoryOverride] = useState<string>('Other');
   const [changelogNotes, setChangelogNotes] = useState<string>('');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitFeedback, setSubmitFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [stage, setStage] = useState<PublishStage>('idle');
+  const [stageDetail, setStageDetail] = useState<string>('');
+  const [submitFeedback, setSubmitFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
 
   useEffect(() => {
     if (initialUpdateTargetId) {
@@ -76,9 +102,14 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     }
   }, [initialUpdateTargetId]);
 
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) window.clearTimeout(pollTimerRef.current);
+    };
+  }, []);
+
   const selectedExisting = existingExtensions.find((e) => e.id === targetId) || null;
-  const strictSemver =
-    typeof window === 'undefined' ? true : window.localStorage.getItem('mono_pub_strict_semver') !== 'false';
+  const submitting = stage === 'initializing' || stage === 'uploading' || stage === 'finalizing' || stage === 'processing';
 
   const handleFileSelected = async (file: File | undefined | null) => {
     if (!file) return;
@@ -91,14 +122,18 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     setParsing(true);
     setParseError(null);
     setSubmitFeedback(null);
+    setStage('idle');
+    setStageDetail('');
     try {
       const result = await parseMsxtArchive(file);
       setParsed(result);
       setCategoryOverride(CATEGORIES.includes(result.category) ? result.category : 'Other');
       setChangelogNotes(result.changelog || '');
 
-      // Auto-detect update mode if extension ID already exists in publisher portfolio
-      const matchingExisting = existingExtensions.find((e) => e.id === result.id);
+      const candidateRegistryId = result.id.startsWith(`${publisherHandle}.`)
+        ? result.id
+        : `${publisherHandle}.${result.id}`;
+      const matchingExisting = existingExtensions.find((e) => e.id === result.id || e.id === candidateRegistryId);
       if (matchingExisting && mode === 'new') {
         setMode('update');
         setTargetId(matchingExisting.id);
@@ -114,12 +149,16 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   const versionMismatchError = (() => {
     if (!parsed) return null;
     if (mode === 'update' && selectedExisting) {
-      if (parsed.id !== selectedExisting.id) {
+      const candidateRegistryId = parsed.id.startsWith(`${publisherHandle}.`)
+        ? parsed.id
+        : `${publisherHandle}.${parsed.id}`;
+      if (parsed.id !== selectedExisting.id && candidateRegistryId !== selectedExisting.id) {
         return `Manifest ID "${parsed.id}" does not match target extension "${selectedExisting.id}".`;
       }
-      if (strictSemver && semver.valid(parsed.version) && semver.valid(selectedExisting.version)) {
-        if (!semver.gt(parsed.version, selectedExisting.version)) {
-          return `New version (${parsed.version}) must be higher than currently published version (${selectedExisting.version}).`;
+      const existingVer = selectedExisting.latest_version;
+      if (existingVer && semver.valid(parsed.version) && semver.valid(existingVer)) {
+        if (!semver.gt(parsed.version, existingVer)) {
+          return `New version (${parsed.version}) must be strictly greater than currently published version (${existingVer}).`;
         }
       }
     }
@@ -131,73 +170,146 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     ...(versionMismatchError ? [versionMismatchError] : []),
   ];
 
-  const handlePublish = async () => {
-    if (!parsed || allErrors.length > 0 || !isSupabaseConfigured) return;
-
-    setSubmitting(true);
-    setSubmitFeedback(null);
-    try {
-      const resolvedId = mode === 'update' && selectedExisting ? selectedExisting.id : parsed.id;
-      const resolvedPublisher = publisherHandle || parsed.publisher || 'mono';
-      const storagePath = `${resolvedId}/${resolvedId}-${parsed.version}.msxt`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('extensions')
-        .upload(storagePath, parsed.file, {
-          contentType: 'application/octet-stream',
-          upsert: true,
-        });
-
-      if (uploadError) throw uploadError;
-
-      const recordPayload: Record<string, any> = {
-        id: resolvedId,
-        name: parsed.name,
-        publisher: resolvedPublisher,
-        version: parsed.version,
-        category: categoryOverride,
-        description: parsed.description,
-        main: parsed.main || selectedExisting?.main || null,
-        readme: parsed.readme || `# ${parsed.name}\n\n${parsed.description || ''}`,
-        changelog: changelogNotes.trim() || parsed.changelog || null,
-        license: parsed.license || null,
-        contributes: parsed.contributes || {},
-        activates: parsed.activates || [],
-        tags: parsed.tags || [],
-        zip_size: parsed.sizeFormatted,
-        file_url: storagePath,
-        updated_at: new Date().toISOString(),
-      };
-
-      if (parsed.iconDataUrl) {
-        recordPayload.icon = parsed.iconDataUrl;
-      } else if (selectedExisting?.icon) {
-        recordPayload.icon = selectedExisting.icon;
-      }
-
-      if (mode === 'new') {
-        recordPayload.downloads = 0;
-        recordPayload.rating = 0;
-      }
-
-      const { error: dbError } = await supabase
-        .from('extensions')
-        .upsert(recordPayload, { onConflict: 'id' });
-
-      if (dbError) throw dbError;
-
+  const pollStatus = async (uploadId: string, registryId: string, attempt = 0) => {
+    if (attempt > 60) {
+      setStage('failed');
       setSubmitFeedback({
-        type: 'ok',
-        text: `${resolvedId} v${parsed.version} ${mode === 'update' ? 'updated' : 'published'} successfully.`,
+        type: 'info',
+        text: `Processing is still running in the background (uploadId: ${uploadId}). Refresh your Extensions list in a moment.`,
       });
-      onPublishedSuccess(resolvedId);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/publish/status?uploadId=${encodeURIComponent(uploadId)}`);
+      const statusJson = await res.json();
+      if (!res.ok) throw new Error(statusJson?.error || 'Failed to check publish status.');
+
+      const st = String(statusJson.status || 'processing');
+      if (st === 'published') {
+        setStage('published');
+        setStageDetail(`Published ${statusJson.extId}@${statusJson.version} (SHA-256 verified)`);
+        setSubmitFeedback({
+          type: 'ok',
+          text: `${statusJson.extId} v${statusJson.version} is now live on the Mono Studio Extension Store.`,
+        });
+        onPublishedSuccess(statusJson.extId || registryId);
+        return;
+      }
+
+      if (st === 'pending_review') {
+        setStage('pending_review');
+        setStageDetail('Queued for manual review');
+        setSubmitFeedback({
+          type: 'info',
+          text: `${statusJson.extId} v${statusJson.version} passed automated validation and is queued for publisher review.`,
+        });
+        onPublishedSuccess(statusJson.extId || registryId);
+        return;
+      }
+
+      if (st === 'rejected' || st === 'failed') {
+        setStage('failed');
+        setStageDetail(statusJson.rejectionReason || 'Validation rejected');
+        setSubmitFeedback({
+          type: 'err',
+          text: `Publish ${st}: ${statusJson.rejectionReason || 'The build pipeline rejected this package.'}`,
+        });
+        return;
+      }
+
+      setStage('processing');
+      setStageDetail(`Validating package, computing SHA-256, optimizing icons, and creating GitHub Release... (${attempt * 3}s)`);
+      pollTimerRef.current = window.setTimeout(() => pollStatus(uploadId, registryId, attempt + 1), 3000);
     } catch (err: any) {
+      setStage('failed');
       setSubmitFeedback({
         type: 'err',
-        text: err?.message || 'Publish failed. Verify Supabase storage & extensions table policies.',
+        text: err?.message || 'Lost connection while polling publish status.',
       });
-    } finally {
-      setSubmitting(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!parsed || allErrors.length > 0 || !isSupabaseConfigured || submitting) return;
+
+    setSubmitFeedback(null);
+    setStage('initializing');
+    setStageDetail('Reserving version and requesting signed upload URL...');
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        throw new Error('You must be signed in to publish extensions.');
+      }
+
+      const manifestIdToSend = mode === 'update' && selectedExisting ? selectedExisting.id : parsed.id;
+
+      // Step 1: POST /api/publish/init
+      const initRes = await fetch('/api/publish/init', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          manifestId: manifestIdToSend,
+          version: parsed.version,
+          sizeBytes: parsed.sizeBytes,
+          category: categoryOverride,
+          changelog: changelogNotes.trim() || undefined,
+        }),
+      });
+      const initJson = await initRes.json();
+      if (!initRes.ok) {
+        throw new Error(initJson?.error || `Failed to initialize publish (${initRes.status}).`);
+      }
+
+      // Step 2: Direct PUT of .msxt archive to Supabase signed incoming/ URL
+      setStage('uploading');
+      setStageDetail(`Uploading ${parsed.sizeFormatted} directly to isolated incoming storage...`);
+      const putRes = await fetch(initJson.uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'x-upsert': 'true',
+        },
+        body: parsed.file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Direct package upload failed (${putRes.status}).`);
+      }
+
+      // Step 3: POST /api/publish/finalize -> dispatches GitHub Actions worker
+      setStage('finalizing');
+      setStageDetail('Dispatching automated validation & release pipeline...');
+      const finRes = await fetch('/api/publish/finalize', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ uploadId: initJson.uploadId }),
+      });
+      const finJson = await finRes.json();
+      if (!finRes.ok) {
+        throw new Error(finJson?.error || `Failed to finalize publish (${finRes.status}).`);
+      }
+
+      // Step 4: Poll /api/publish/status until terminal state
+      setStage('processing');
+      setStageDetail('Build worker running: zip safety scan, secret scan, icon WebP conversion, release creation...');
+      pollTimerRef.current = window.setTimeout(
+        () => pollStatus(initJson.uploadId, initJson.registryId, 1),
+        2500,
+      );
+    } catch (err: any) {
+      setStage('failed');
+      setSubmitFeedback({
+        type: 'err',
+        text: err?.message || 'Publish failed. Please check your manifest and try again.',
+      });
     }
   };
 
@@ -227,7 +339,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
               {mode === 'update' ? 'Push Extension Update' : 'Publish New Extension'}
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
-              Drop your packaged <code>.msxt</code> archive to validate manifest metadata and preview Description, Changelog, and License tabs before release.
+              Drop your packaged <code>.msxt</code> archive (max 50 MB) to inspect localized strings, contributions, and upload via the verified signed pipeline.
             </p>
           </div>
 
@@ -285,7 +397,6 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           </div>
         </div>
 
-        {/* Target extension selector when updating */}
         {mode === 'update' && existingExtensions.length > 0 && (
           <div style={{ marginBottom: '18px', maxWidth: '460px' }}>
             <label className="ds-label" htmlFor="update-target-select">Target Published Extension</label>
@@ -297,14 +408,13 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             >
               {existingExtensions.map((ext) => (
                 <option key={ext.id} value={ext.id}>
-                  {ext.name} ({ext.id} — v{ext.version})
+                  {ext.name} ({ext.id} — v{ext.latest_version || '0.0.0'})
                 </option>
               ))}
             </select>
           </div>
         )}
 
-        {/* Drag & Drop Zone */}
         <input
           ref={fileInputRef}
           type="file"
@@ -324,11 +434,11 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             setDragActive(false);
             handleFileSelected(e.dataTransfer.files?.[0]);
           }}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => !submitting && fileInputRef.current?.click()}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if ((e.key === 'Enter' || e.key === ' ') && !submitting) {
               e.preventDefault();
               fileInputRef.current?.click();
             }
@@ -339,7 +449,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             borderRadius: DS.radius3,
             padding: '38px 24px',
             textAlign: 'center',
-            cursor: 'pointer',
+            cursor: submitting ? 'wait' : 'pointer',
             transition: 'border-color 0.16s ease, background 0.16s ease',
           }}
         >
@@ -352,7 +462,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           </div>
           {parsing ? (
             <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>
-              Inspecting archive contents...
+              Inspecting archive contents and resolving NLS strings...
             </div>
           ) : parsed ? (
             <div>
@@ -366,10 +476,10 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           ) : (
             <div>
               <div style={{ fontSize: '15px', fontWeight: 700, color: '#fff', marginBottom: '6px' }}>
-                Drag & drop your <code>.msxt</code> package here, or click to select
+                Drag &amp; drop your <code>.msxt</code> package here, or click to select
               </div>
               <div style={{ fontSize: '13px', color: DS.textMuted }}>
-                Generated with <code>npx @monostudio/msce package</code>. Inspects <code>manifest.json</code>, <code>README.md</code>, <code>CHANGELOG.md</code>, and <code>LICENSE</code>.
+                Packaged with <code>npx @monostudio/msce package</code>. Inspects <code>manifest.json</code>, <code>manifest.nls*.json</code>, <code>README.md</code>, <code>CHANGELOG.md</code>, and <code>LICENSE</code>.
               </div>
             </div>
           )}
@@ -392,7 +502,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         )}
       </section>
 
-      {/* ── Validation Checks & Release Options ── */}
+      {/* ── Preflight & Publish Pipeline Status ── */}
       {parsed && (
         <section
           style={{
@@ -407,7 +517,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#fff' }}>
-              Preflight Verification & Store Listing Overrides
+              Preflight Verification &amp; Release Options
             </h3>
             <span
               style={{
@@ -468,6 +578,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
                 className="ds-input"
                 value={categoryOverride}
                 onChange={(e) => setCategoryOverride(e.target.value)}
+                disabled={submitting}
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -485,16 +596,43 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
                 rows={3}
                 value={changelogNotes}
                 onChange={(e) => setChangelogNotes(e.target.value)}
+                disabled={submitting}
                 placeholder={`## v${parsed.version}\n- Added new features and bug fixes`}
                 style={{ fontFamily: DS.fontMono, fontSize: '12px', resize: 'vertical' }}
               />
             </div>
           </div>
 
+          {stage !== 'idle' && (
+            <div
+              style={{
+                padding: '12px 16px',
+                background: DS.bg,
+                border: `1px solid ${stage === 'failed' ? DS.danger : stage === 'published' ? DS.success : DS.accent}`,
+                borderRadius: DS.radius2,
+                fontSize: '12px',
+                fontFamily: DS.fontMono,
+                color: stage === 'failed' ? DS.danger : stage === 'published' ? DS.success : DS.text,
+              }}
+            >
+              Stage: <strong>{stage.toUpperCase()}</strong> — {stageDetail}
+            </div>
+          )}
+
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', paddingTop: '6px' }}>
             <div style={{ fontSize: '12px', color: DS.textMuted }}>
               {submitFeedback && (
-                <span style={{ color: submitFeedback.type === 'ok' ? DS.success : DS.danger, fontWeight: 600 }}>
+                <span
+                  style={{
+                    color:
+                      submitFeedback.type === 'ok'
+                        ? DS.success
+                        : submitFeedback.type === 'info'
+                          ? DS.accent
+                          : DS.danger,
+                    fontWeight: 600,
+                  }}
+                >
                   {submitFeedback.text}
                 </span>
               )}
@@ -502,7 +640,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
 
             <div style={{ display: 'flex', gap: '10px' }}>
               {onCancel && (
-                <button type="button" onClick={onCancel} className="ds-btn ds-btn-ghost">
+                <button type="button" onClick={onCancel} disabled={submitting} className="ds-btn ds-btn-ghost">
                   Cancel
                 </button>
               )}
@@ -514,7 +652,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
                 style={{ opacity: submitting || allErrors.length > 0 ? 0.55 : 1 }}
               >
                 {submitting
-                  ? 'Uploading Package...'
+                  ? 'Publishing...'
                   : mode === 'update'
                     ? `Publish Update v${parsed.version}`
                     : `Publish ${parsed.name} v${parsed.version}`}
@@ -524,31 +662,35 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         </section>
       )}
 
-      {/* ── Live Storefront Preview (Description | Changelog | License | Contributions) ── */}
+      {/* ── Live Storefront Preview ── */}
       {parsed && (
         <div>
           <div className="ds-label" style={{ marginBottom: '10px' }}>
-            Live Storefront Preview
+            Live Storefront Preview (with NLS Resolved)
           </div>
           <ExtensionPreviewPane
             data={{
               id: parsed.id,
               name: parsed.name,
               publisher: publisherHandle || parsed.publisher,
-              publisherDisplayName: publisherDisplayName,
+              publisherDisplayName,
               version: parsed.version,
               category: categoryOverride,
               description: parsed.description,
-              downloads: selectedExisting?.downloads ?? 0,
-              rating: selectedExisting?.rating ?? 0,
+              downloads: selectedExisting?.downloads_total ?? 0,
+              rating: selectedExisting?.rating_avg ?? 0,
+              ratingCount: selectedExisting?.rating_count ?? 0,
               zipSize: parsed.sizeFormatted,
-              icon: parsed.iconDataUrl || selectedExisting?.icon,
+              sizeBytes: parsed.sizeBytes,
+              minAppVersion: parsed.minAppVersion,
+              icon: parsed.iconDataUrl || selectedExisting?.icon_url,
               readme: parsed.readme,
               changelog: changelogNotes,
               license: parsed.license,
               activates: parsed.activates,
               tags: parsed.tags,
               contributes: parsed.contributes,
+              manifestNls: parsed.manifestNls,
               fileCount: parsed.fileCount,
               filesPreview: parsed.filesPreview,
               updatedAt: new Date().toISOString(),

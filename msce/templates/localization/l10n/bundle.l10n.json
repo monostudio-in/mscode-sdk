@@ -1,0 +1,4 @@
+{
+  "greeting": "Welcome to {{EXT_NAME}}",
+  "status.ready": "Localization pack loaded"
+}

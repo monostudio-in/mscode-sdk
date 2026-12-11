@@ -1,15 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { DS } from './_ds';
 import { supabase, isSupabaseConfigured, type PublisherProfile } from '@site/src/hooks/useAuth';
 
 export interface PublisherApiKey {
   id: string;
-  label: string;
+  name: string;
   prefix: string;
-  scope: 'publish' | 'read';
-  createdAt: string;
-  expiresAt: string | null;
-  revoked?: boolean;
+  scopes: string[];
+  created_at: string;
+  expires_at: string | null;
+  last_used_at: string | null;
+  revoked_at: string | null;
 }
 
 interface PublisherSettingsPanelProps {
@@ -19,25 +20,9 @@ interface PublisherSettingsPanelProps {
   onSignOut: () => void;
 }
 
-const STORAGE_KEY_PREFIX = 'mono_publisher_keys_';
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function sha256Hex(value: string): Promise<string> {
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const data = new TextEncoder().encode(value);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return bytesToHex(new Uint8Array(digest));
-  }
-  return value.slice(0, 16);
-}
-
-function generateSecureToken(): string {
-  const arr = new Uint8Array(20);
-  crypto.getRandomValues(arr);
-  return `msce_live_${bytesToHex(arr)}`;
+async function getAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token || null;
 }
 
 export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
@@ -53,90 +38,62 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
 
   const [keys, setKeys] = useState<PublisherApiKey[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(true);
+  const [keyError, setKeyError] = useState<string | null>(null);
   const [keyLabel, setKeyLabel] = useState('');
   const [keyScope, setKeyScope] = useState<'publish' | 'read'>('publish');
   const [keyExpiryDays, setKeyExpiryDays] = useState<'30' | '90' | '365' | 'never'>('90');
   const [generatingKey, setGeneratingKey] = useState(false);
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<{ token: string; label: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [storageMode, setStorageMode] = useState<'supabase' | 'local'>('supabase');
-  const [strictSemver, setStrictSemver] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return window.localStorage.getItem('mono_pub_strict_semver') !== 'false';
-  });
 
   useEffect(() => {
     setDisplayName(profile?.display_name || '');
     setPublisherId(profile?.publisher_id || '');
   }, [profile]);
 
-  const localKey = `${STORAGE_KEY_PREFIX}${user?.id || 'anon'}`;
+  const loadKeys = useCallback(async () => {
+    if (!isSupabaseConfigured || !user?.id) {
+      setKeys([]);
+      setLoadingKeys(false);
+      return;
+    }
+    setLoadingKeys(true);
+    setKeyError(null);
+    try {
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new Error('Active session required to manage tokens.');
 
-  useEffect(() => {
-    let active = true;
-    async function loadKeys() {
-      setLoadingKeys(true);
-      if (isSupabaseConfigured && user?.id) {
-        try {
-          const { data, error } = await supabase
-            .from('publisher_tokens')
-            .select('id, label, prefix, scope, created_at, expires_at')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false });
-
-          if (!error && Array.isArray(data)) {
-            if (!active) return;
-            setStorageMode('supabase');
-            setKeys(
-              data.map((row: any) => ({
-                id: String(row.id),
-                label: row.label || 'Publish Token',
-                prefix: row.prefix || 'msce_live_••••',
-                scope: row.scope === 'read' ? 'read' : 'publish',
-                createdAt: row.created_at || new Date().toISOString(),
-                expiresAt: row.expires_at || null,
-              })),
-            );
-            setLoadingKeys(false);
-            return;
-          }
-        } catch {
-          // Fall back cleanly if publisher_tokens table does not exist yet
-        }
-      }
-
-      if (!active) return;
-      setStorageMode('local');
-      try {
-        const raw = window.localStorage.getItem(localKey);
-        const parsed = raw ? JSON.parse(raw) : [];
-        setKeys(Array.isArray(parsed) ? parsed : []);
-      } catch {
-        setKeys([]);
-      }
+      const res = await fetch('/api/tokens', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || `Failed to load tokens (${res.status}).`);
+      setKeys(Array.isArray(json.tokens) ? (json.tokens as PublisherApiKey[]) : []);
+    } catch (err: any) {
+      setKeyError(err?.message || 'Unable to fetch CLI publish tokens from /api/tokens.');
+      setKeys([]);
+    } finally {
       setLoadingKeys(false);
     }
-    loadKeys();
-    return () => {
-      active = false;
-    };
-  }, [user?.id, localKey]);
+  }, [user?.id]);
 
-  const persistLocalKeys = (next: PublisherApiKey[]) => {
-    setKeys(next);
-    try {
-      window.localStorage.setItem(localKey, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors
-    }
-  };
+  useEffect(() => {
+    loadKeys();
+  }, [loadKeys]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-    const cleanHandle = publisherId.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-    if (!cleanHandle) {
-      setProfileFeedback({ type: 'err', text: 'Publisher handle cannot be empty.' });
+    const cleanHandle = publisherId
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .replace(/-{2,}/g, '-');
+
+    if (cleanHandle.length < 2 || cleanHandle.length > 39) {
+      setProfileFeedback({ type: 'err', text: 'Publisher handle must be 2–39 lowercase alphanumeric/hyphen characters.' });
       return;
     }
 
@@ -144,7 +101,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
     setProfileFeedback(null);
     try {
       const payload = {
-        id: user.id,
+        user_id: user.id,
         publisher_id: cleanHandle,
         display_name: displayName.trim() || cleanHandle,
         avatar_url: profile?.avatar_url || user?.user_metadata?.avatar_url || '',
@@ -152,7 +109,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
 
       const { data, error } = await supabase
         .from('publishers')
-        .upsert(payload, { onConflict: 'id' })
+        .upsert(payload, { onConflict: 'user_id' })
         .select()
         .single();
 
@@ -171,73 +128,59 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
     const cleanLabel = keyLabel.trim() || 'MSCE CLI Token';
     setGeneratingKey(true);
     setNewlyCreatedToken(null);
+    setKeyError(null);
 
     try {
-      const rawToken = generateSecureToken();
-      const tokenHash = await sha256Hex(rawToken);
-      const prefix = `${rawToken.slice(0, 14)}••••${rawToken.slice(-4)}`;
-      const now = new Date();
-      const expiresAt =
-        keyExpiryDays === 'never'
-          ? null
-          : new Date(now.getTime() + Number(keyExpiryDays) * 86400_000).toISOString();
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new Error('Active browser session required.');
 
-      if (storageMode === 'supabase' && isSupabaseConfigured && user?.id) {
-        const { data, error } = await supabase
-          .from('publisher_tokens')
-          .insert([
-            {
-              user_id: user.id,
-              publisher_id: profile?.publisher_id || publisherId,
-              label: cleanLabel,
-              prefix,
-              token_hash: tokenHash,
-              scope: keyScope,
-              expires_at: expiresAt,
-            },
-          ])
-          .select('id, label, prefix, scope, created_at, expires_at')
-          .single();
+      const res = await fetch('/api/tokens', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: cleanLabel,
+          scopes: keyScope === 'publish' ? ['publish', 'read'] : ['read'],
+          expiryDays: keyExpiryDays === 'never' ? 'never' : Number(keyExpiryDays),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || `Failed to create token (${res.status}).`);
 
-        if (!error && data) {
-          const item: PublisherApiKey = {
-            id: String(data.id),
-            label: data.label,
-            prefix: data.prefix,
-            scope: data.scope === 'read' ? 'read' : 'publish',
-            createdAt: data.created_at || now.toISOString(),
-            expiresAt: data.expires_at || null,
-          };
-          setKeys((prev) => [item, ...prev]);
-          setNewlyCreatedToken({ token: rawToken, label: cleanLabel });
-          setKeyLabel('');
-          return;
-        }
+      if (json.record) {
+        setKeys((prev) => [json.record as PublisherApiKey, ...prev]);
+      } else {
+        await loadKeys();
       }
-
-      const fallbackItem: PublisherApiKey = {
-        id: `key_${Date.now()}`,
-        label: cleanLabel,
-        prefix,
-        scope: keyScope,
-        createdAt: now.toISOString(),
-        expiresAt,
-      };
-      persistLocalKeys([fallbackItem, ...keys]);
-      setNewlyCreatedToken({ token: rawToken, label: cleanLabel });
+      setNewlyCreatedToken({ token: json.token, label: cleanLabel });
       setKeyLabel('');
+    } catch (err: any) {
+      setKeyError(err?.message || 'Could not generate publish token.');
     } finally {
       setGeneratingKey(false);
     }
   };
 
   const handleRevokeKey = async (id: string) => {
-    if (storageMode === 'supabase' && isSupabaseConfigured && user?.id) {
-      await supabase.from('publisher_tokens').delete().eq('id', id).eq('user_id', user.id);
+    setKeyError(null);
+    try {
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new Error('Active browser session required.');
+
+      const res = await fetch(`/api/tokens?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || 'Failed to revoke token.');
+      setKeys((prev) =>
+        prev.map((k) => (k.id === id ? { ...k, revoked_at: new Date().toISOString() } : k)),
+      );
+    } catch (err: any) {
+      setKeyError(err?.message || 'Failed to revoke token.');
     }
-    const next = keys.filter((k) => k.id !== id);
-    if (storageMode === 'local') persistLocalKeys(next);
-    else setKeys(next);
   };
 
   const copyText = (value: string, id: string) => {
@@ -245,14 +188,6 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
       navigator.clipboard.writeText(value);
       setCopiedId(id);
       setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
-    }
-  };
-
-  const toggleStrictSemver = () => {
-    const next = !strictSemver;
-    setStrictSemver(next);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('mono_pub_strict_semver', String(next));
     }
   };
 
@@ -273,7 +208,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               Publisher Profile
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
-              Configure the public display name and namespace handle shown on Store listings.
+              Configure the public display name and lowercase namespace handle used for your extensions.
             </p>
           </div>
           {profile?.avatar_url ? (
@@ -337,7 +272,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
         </form>
       </section>
 
-      {/* ── Section 2: API Keys & CLI Publish Tokens ── */}
+      {/* ── Section 2: Server-Issued CLI Publish Tokens ── */}
       <section
         style={{
           background: DS.surface,
@@ -348,14 +283,13 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
       >
         <div style={{ marginBottom: '20px' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: '17px', fontWeight: 700, color: '#fff' }}>
-            CLI Publish Tokens & API Keys
+            CLI Publish Tokens
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
-            Generate scoped keys for <code>npx @monostudio/msce publish</code> and CI/CD pipelines. Raw secrets are shown only once at creation.
+            Tokens are minted on the server and stored only as SHA-256 hashes. Raw secrets are displayed once and never stored in your browser.
           </p>
         </div>
 
-        {/* Key generator form */}
         <form
           onSubmit={handleGenerateKey}
           style={{
@@ -387,7 +321,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               value={keyScope}
               onChange={(e) => setKeyScope(e.target.value as 'publish' | 'read')}
             >
-              <option value="publish">Publish & Update</option>
+              <option value="publish">Publish &amp; Lifecycle</option>
               <option value="read">Read Registry Only</option>
             </select>
           </div>
@@ -408,11 +342,16 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
           </div>
 
           <button type="submit" disabled={generatingKey} className="ds-btn ds-btn-primary" style={{ height: '38px' }}>
-            {generatingKey ? 'Generating...' : 'Generate Key'}
+            {generatingKey ? 'Minting...' : 'Generate Token'}
           </button>
         </form>
 
-        {/* Newly generated key reveal */}
+        {keyError && (
+          <div style={{ padding: '12px 14px', background: DS.dangerDim, border: `1px solid ${DS.danger}`, borderRadius: DS.radius2, color: DS.danger, fontSize: '13px', marginBottom: '16px' }}>
+            {keyError}
+          </div>
+        )}
+
         {newlyCreatedToken && (
           <div
             style={{
@@ -425,7 +364,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
               <span style={{ fontSize: '13px', fontWeight: 600, color: DS.success }}>
-                New key created for "{newlyCreatedToken.label}" — copy it now, you will not see it again.
+                New token created for &ldquo;{newlyCreatedToken.label}&rdquo; — copy it now, it will not be shown again.
               </span>
               <button
                 type="button"
@@ -466,9 +405,8 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
           </div>
         )}
 
-        {/* Active keys table */}
         {loadingKeys ? (
-          <div style={{ padding: '20px 0', fontSize: '13px', color: DS.textMuted }}>Loading keys...</div>
+          <div style={{ padding: '20px 0', fontSize: '13px', color: DS.textMuted }}>Loading tokens...</div>
         ) : keys.length === 0 ? (
           <div
             style={{
@@ -480,108 +418,76 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               fontSize: '13px',
             }}
           >
-            No API keys generated yet. Create a token above to publish from the CLI or CI workflows.
+            No publish tokens created yet. Generate a token above for <code>@monostudio/msce</code> or GitHub Actions CI.
           </div>
         ) : (
           <div style={{ border: `1px solid ${DS.border}`, borderRadius: DS.radius2, overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${DS.border}`, textAlign: 'left', color: DS.textMuted, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  <th style={{ padding: '10px 14px' }}>Label</th>
-                  <th style={{ padding: '10px 14px' }}>Token Prefix</th>
-                  <th style={{ padding: '10px 14px' }}>Scope</th>
-                  <th style={{ padding: '10px 14px' }}>Created</th>
+                  <th style={{ padding: '10px 14px' }}>Name</th>
+                  <th style={{ padding: '10px 14px' }}>Prefix</th>
+                  <th style={{ padding: '10px 14px' }}>Scopes</th>
+                  <th style={{ padding: '10px 14px' }}>Last Used</th>
                   <th style={{ padding: '10px 14px' }}>Expires</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Status / Action</th>
                 </tr>
               </thead>
               <tbody>
-                {keys.map((k, idx) => (
-                  <tr
-                    key={k.id}
-                    style={{
-                      borderTop: idx > 0 ? `1px solid ${DS.border}` : 'none',
-                    }}
-                  >
-                    <td style={{ padding: '11px 14px', fontWeight: 600, color: '#fff' }}>{k.label}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, color: DS.textMuted }}>{k.prefix}</td>
-                    <td style={{ padding: '11px 14px', color: DS.text }}>{k.scope === 'publish' ? 'Publish & Update' : 'Read Only'}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textMuted }}>
-                      {new Date(k.createdAt).toLocaleDateString()}
-                    </td>
-                    <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textMuted }}>
-                      {k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : 'Never'}
-                    </td>
-                    <td style={{ padding: '11px 14px', textAlign: 'right' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleRevokeKey(k.id)}
-                        className="ds-btn ds-btn-danger"
-                        style={{ padding: '5px 10px', fontSize: '12px' }}
-                      >
-                        Revoke
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {keys.map((k, idx) => {
+                  const isRevoked = Boolean(k.revoked_at);
+                  return (
+                    <tr key={k.id} style={{ borderTop: idx > 0 ? `1px solid ${DS.border}` : 'none', opacity: isRevoked ? 0.55 : 1 }}>
+                      <td style={{ padding: '11px 14px', fontWeight: 600, color: '#fff' }}>{k.name}</td>
+                      <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, color: DS.textMuted }}>{k.prefix}••••</td>
+                      <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontSize: '12px', color: DS.text }}>
+                        {(k.scopes || []).join(', ')}
+                      </td>
+                      <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textMuted }}>
+                        {k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : 'Never'}
+                      </td>
+                      <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textMuted }}>
+                        {k.expires_at ? new Date(k.expires_at).toLocaleDateString() : 'Never'}
+                      </td>
+                      <td style={{ padding: '11px 14px', textAlign: 'right' }}>
+                        {isRevoked ? (
+                          <span style={{ fontSize: '12px', color: DS.textFaint }}>Revoked</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeKey(k.id)}
+                            className="ds-btn ds-btn-danger"
+                            style={{ padding: '5px 10px', fontSize: '12px' }}
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </section>
 
-      {/* ── Section 3: Release Rules & Session ── */}
+      {/* ── Section 3: Session ── */}
       <section
         style={{
           background: DS.surface,
           border: `1px solid ${DS.border}`,
           borderRadius: DS.radius3,
           padding: '24px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '18px',
         }}
       >
-        <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#fff' }}>
-          Release Validation & Session
-        </h2>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-            flexWrap: 'wrap',
-            paddingBottom: '16px',
-            borderBottom: `1px solid ${DS.border}`,
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', marginBottom: '2px' }}>
-              Enforce strict SemVer version bumps
-            </div>
-            <div style={{ fontSize: '12px', color: DS.textMuted }}>
-              Require new releases uploaded for an existing extension to exceed the currently published SemVer version.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={toggleStrictSemver}
-            className={strictSemver ? 'ds-btn ds-btn-primary' : 'ds-btn ds-btn-ghost'}
-            style={{ minWidth: '88px', justifyContent: 'center' }}
-          >
-            {strictSemver ? 'Enabled' : 'Disabled'}
-          </button>
-        </div>
-
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', marginBottom: '2px' }}>
               Sign out of Publisher Console
             </div>
             <div style={{ fontSize: '12px', color: DS.textMuted }}>
-              End your browser authentication session on this device.
+              End your browser authentication session on this device. Published versions remain immutable and strictly SemVer-enforced server-side.
             </div>
           </div>
           <button type="button" onClick={onSignOut} className="ds-btn ds-btn-danger">

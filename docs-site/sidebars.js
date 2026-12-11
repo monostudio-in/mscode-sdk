@@ -92,6 +92,8 @@ module.exports = {
       collapsed: false,
       items: [
         'build/build-package-publish',
+        'build/publishing-policy',
+        'build/security',
         'build/cookbook',
         'build/manifest-reference',
         'build/menus-reference',

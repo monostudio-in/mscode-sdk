@@ -1,0 +1,47 @@
+{
+  "name": "@monostudio/msce",
+  "version": "2.0.0",
+  "description": "Mono Studio Code Extension CLI — scaffold, build, watch, validate, package (.msxt), yank, and publish extensions",
+  "type": "module",
+  "main": "bin/msce.js",
+  "bin": {
+    "msce": "bin/msce.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/monostudio-in/mscode-sdk.git",
+    "directory": "msce"
+  },
+  "homepage": "https://monostudio-code.vercel.app/docs/build/build-package-publish",
+  "bugs": {
+    "url": "https://github.com/monostudio-in/mscode-sdk/issues"
+  },
+  "author": "Mono Studio <support@monostudio.in>",
+  "files": [
+    "bin/",
+    "lib/",
+    "shared/",
+    "templates/",
+    "licenses/",
+    "README.md"
+  ],
+  "keywords": [
+    "monostudio",
+    "mscode",
+    "msce",
+    "msxt",
+    "extension",
+    "cli",
+    "scaffolder"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^7.4.0",
+    "archiver": "^7.0.1",
+    "chalk": "^5.4.1",
+    "esbuild": "^0.24.2"
+  }
+}

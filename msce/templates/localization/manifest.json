@@ -1,0 +1,29 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "%ext.name%",
+  "version": "{{VERSION}}",
+  "description": "%ext.description%",
+  "category": "Language Packs",
+  "tags": ["localization", "i18n", "l10n"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "l10n": "l10n",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "localizations": [
+      {
+        "languageId": "bn",
+        "languageName": "Bengali",
+        "localizedLanguageName": "বাংলা",
+        "translations": [
+          {
+            "id": "mscode",
+            "path": "./translations/main.i18n.json"
+          }
+        ]
+      }
+    ]
+  }
+}

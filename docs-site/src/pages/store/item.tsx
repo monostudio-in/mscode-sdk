@@ -1,47 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { supabase, isSupabaseConfigured } from '@site/src/hooks/useAuth';
 import { DS, GLOBAL_CSS } from '@site/src/components/publisher/_ds';
-import { ExtensionPreviewPane } from '@site/src/components/publisher/ExtensionPreviewPane';
+import { ExtensionPreviewPane, type ExtensionVersionSummary } from '@site/src/components/publisher/ExtensionPreviewPane';
+import { StoreReviewsSection } from '@site/src/components/store/StoreReviewsSection';
+import { resolveNlsString } from '@site/src/utils/nlsResolver';
 
-interface StoreExtensionDetailRow {
+interface ExtensionDetailPayload {
   id: string;
   name: string;
   publisher: string;
-  version: string;
+  publisher_display?: string;
+  publisher_avatar?: string;
+  owner_id?: string;
+  latest_version?: string;
   category?: string;
-  description?: string;
-  downloads?: number;
-  rating?: number;
-  zip_size?: string;
+  short_description?: string;
+  downloads_total?: number;
+  rating_avg?: number;
+  rating_count?: number;
+  icon_url?: string;
+  icon_url_large?: string;
+  is_verified?: boolean;
+  tags?: string[];
+  updated_at?: string;
+  version?: string;
+  version_status?: string;
+  yanked_reason?: string;
+  registry_repo?: string;
+  release_tag?: string;
   file_url?: string;
-  icon?: string;
+  sha256?: string;
+  size_bytes?: number;
+  min_app_version?: string;
+  manifest?: Record<string, any>;
+  manifest_nls?: Record<string, any>;
   readme?: string;
   changelog?: string;
   license?: string;
-  activates?: string[];
-  tags?: string[];
-  contributes?: Record<string, any>;
-  is_verified?: boolean;
-  created_at?: string;
-  updated_at?: string;
-  publishers?: { display_name?: string; avatar_url?: string };
+  published_at?: string;
+  versions?: ExtensionVersionSummary[];
 }
 
 export default function StoreItemPage() {
   const location = useLocation();
   const [extId, setExtId] = useState<string>('');
-  const [item, setItem] = useState<StoreExtensionDetailRow | null>(null);
+  const [initialTab, setInitialTab] = useState<'description' | 'reviews'>('description');
+  const [item, setItem] = useState<ExtensionDetailPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const [liveRating, setLiveRating] = useState<{ avg: number; count: number } | null>(null);
+
+  const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(location.search);
     setExtId((params.get('id') || '').trim());
+    if (params.get('tab') === 'reviews') {
+      setInitialTab('reviews');
+    }
   }, [location.search]);
 
   useEffect(() => {
@@ -60,25 +81,11 @@ export default function StoreItemPage() {
       setLoading(true);
       setError(null);
       try {
-        const { data: joined, error: joinErr } = await supabase
-          .from('extensions')
-          .select('*, publishers(display_name, avatar_url)')
-          .eq('id', extId)
-          .single();
-
-        if (!joinErr && joined) {
-          if (!active) return;
-          setItem(joined as StoreExtensionDetailRow);
-        } else {
-          const { data: plain, error: plainErr } = await supabase
-            .from('extensions')
-            .select('*')
-            .eq('id', extId)
-            .single();
-          if (plainErr) throw plainErr;
-          if (!active) return;
-          setItem(plain as StoreExtensionDetailRow);
-        }
+        const { data, error: rpcErr } = await supabase.rpc('get_extension_detail', { p_ext_id: extId });
+        if (rpcErr) throw rpcErr;
+        if (!data) throw new Error('Extension package not found in Store.');
+        if (!active) return;
+        setItem(data as ExtensionDetailPayload);
       } catch (err: any) {
         if (!active) return;
         setItem(null);
@@ -93,26 +100,31 @@ export default function StoreItemPage() {
     };
   }, [extId]);
 
-  const downloadUrl = (() => {
-    if (!item?.file_url) return '';
-    if (item.file_url.startsWith('http://') || item.file_url.startsWith('https://')) {
-      return item.file_url;
-    }
-    const { data } = supabase.storage.from('extensions').getPublicUrl(item.file_url);
-    return data?.publicUrl || '';
-  })();
+  const resolvedTitle = useMemo(() => {
+    if (!item) return 'Extension Details';
+    return resolveNlsString(item.name, item.manifest_nls, locale, item.id) || item.id;
+  }, [item, locale]);
+
+  const resolvedDesc = useMemo(() => {
+    if (!item) return '';
+    return resolveNlsString(item.short_description, item.manifest_nls, locale, item.id);
+  }, [item, locale]);
+
+  const version = item?.version || item?.latest_version || '1.0.0';
+  const isYanked = item?.version_status === 'yanked';
+  const downloadPath = item && !isYanked ? `/api/download/${encodeURIComponent(item.id)}/${encodeURIComponent(version)}` : '';
 
   const copyInstallId = () => {
     if (!item || typeof navigator === 'undefined' || !navigator.clipboard) return;
     navigator.clipboard.writeText(item.id);
-    setCopiedCmd(true);
-    setTimeout(() => setCopiedCmd(false), 1800);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 1800);
   };
 
   return (
     <Layout
-      title={item ? `${item.name} | Mono Studio Store` : 'Extension Details | Mono Studio Store'}
-      description={item?.description || 'Inspect description, changelog, license, and contributions for a Mono Studio extension.'}
+      title={item ? `${resolvedTitle} | Mono Studio Store` : 'Extension Details | Mono Studio Store'}
+      description={resolvedDesc || 'Inspect description, changelog, license, contributions, and user reviews for a Mono Studio extension.'}
     >
       <style>{GLOBAL_CSS}</style>
 
@@ -162,42 +174,60 @@ export default function StoreItemPage() {
             </div>
           ) : (
             <ExtensionPreviewPane
+              initialTab={initialTab}
+              reviewCount={liveRating ? liveRating.count : item.rating_count ?? 0}
               data={{
                 id: item.id,
                 name: item.name,
                 publisher: item.publisher,
-                publisherDisplayName: item.publishers?.display_name || item.publisher,
-                version: item.version || '1.0.0',
+                publisherDisplayName: item.publisher_display || item.publisher,
+                version,
                 category: item.category,
-                description: item.description,
-                downloads: item.downloads ?? 0,
-                rating: item.rating ?? 0,
-                zipSize: item.zip_size,
-                icon: item.icon,
+                description: item.short_description,
+                downloads: item.downloads_total ?? 0,
+                rating: liveRating ? liveRating.avg : item.rating_avg ?? 0,
+                ratingCount: liveRating ? liveRating.count : item.rating_count ?? 0,
+                sizeBytes: item.size_bytes,
+                sha256: item.sha256,
+                minAppVersion: item.min_app_version,
+                versionStatus: item.version_status,
+                yankedReason: item.yanked_reason,
+                icon: item.icon_url_large || item.icon_url,
                 readme: item.readme,
                 changelog: item.changelog,
                 license: item.license,
-                activates: item.activates,
+                activates: item.manifest?.activates,
                 tags: item.tags,
-                contributes: item.contributes,
-                updatedAt: item.updated_at || item.created_at,
-                isVerified: item.is_verified || item.publisher === 'cranonic',
+                contributes: item.manifest?.contributes,
+                manifestNls: item.manifest_nls,
+                versions: item.versions,
+                updatedAt: item.published_at || item.updated_at,
+                isVerified: Boolean(item.is_verified),
               }}
               actionSlot={
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button type="button" onClick={copyInstallId} className="ds-btn ds-btn-ghost">
-                    {copiedCmd ? 'Copied ID' : 'Copy ID'}
+                    {copiedId ? 'Copied ID' : 'Copy ID'}
                   </button>
-                  {downloadUrl && (
+                  {downloadPath && (
                     <a
-                      href={downloadUrl}
-                      download={`${item.id}-${item.version || '1.0.0'}.msxt`}
+                      href={downloadPath}
+                      download={`${item.id}-${version}.msxt`}
                       className="ds-btn ds-btn-primary"
                     >
                       Download .msxt
                     </a>
                   )}
                 </div>
+              }
+              reviewsSlot={
+                <StoreReviewsSection
+                  extId={item.id}
+                  ownerId={item.owner_id}
+                  ratingAvg={item.rating_avg ?? 0}
+                  ratingCount={item.rating_count ?? 0}
+                  onSummaryChange={(avg, count) => setLiveRating({ avg, count })}
+                />
               }
             />
           )}

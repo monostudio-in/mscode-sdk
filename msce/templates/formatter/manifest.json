@@ -1,0 +1,35 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "%ext.name%",
+  "version": "{{VERSION}}",
+  "description": "%ext.description%",
+  "category": "Formatters",
+  "tags": ["formatter", "formatting"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "source": "src/main.{{LANG_EXT}}",
+  "main": "dist/main.js",
+  "activates": ["onLanguage:javascript", "onLanguage:typescript", "onCommand:{{CMD_PREFIX}}.formatDocument"],
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "commands": [
+      {
+        "id": "{{CMD_PREFIX}}.formatDocument",
+        "title": "%cmd.format%",
+        "icon": "sparkles"
+      }
+    ],
+    "configuration": {
+      "title": "{{EXT_NAME}}",
+      "properties": {
+        "{{CMD_PREFIX}}.trimTrailingWhitespace": {
+          "type": "boolean",
+          "default": true,
+          "description": "Trim trailing whitespace on every line when formatting."
+        }
+      }
+    }
+  }
+}

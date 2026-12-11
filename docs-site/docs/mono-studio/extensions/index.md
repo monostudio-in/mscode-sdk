@@ -3,7 +3,7 @@ title: Official Extensions Overview
 sidebar_label: Overview
 ---
 
-Mono Studio's official `cranonic` extensions bring full desktop-grade language intelligence, formatting, live preview servers, local web stacks, and runners to mobile and web workspaces.
+Mono Studio's official `monostudio-in` extensions bring full desktop-grade language intelligence, formatting, live preview servers, local web stacks, and runners to mobile and web workspaces.
 
 ## Featured Languages & Formatters
 

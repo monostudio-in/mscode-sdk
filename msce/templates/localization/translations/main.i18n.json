@@ -1,0 +1,15 @@
+{
+  "contents": {
+    "common": {
+      "save": "সংরক্ষণ করুন",
+      "cancel": "বাতিল",
+      "close": "বন্ধ করুন",
+      "settings": "সেটিংস"
+    },
+    "explorer": {
+      "title": "এক্সপ্লোরার",
+      "newFile": "নতুন ফাইল",
+      "newFolder": "নতুন ফোল্ডার"
+    }
+  }
+}

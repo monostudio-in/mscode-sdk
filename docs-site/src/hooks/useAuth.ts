@@ -3,20 +3,26 @@ import { createClient } from '@supabase/supabase-js';
 import siteConfig from '@generated/docusaurus.config';
 
 const supabaseUrl = (siteConfig.customFields?.SUPABASE_URL as string) || '';
-const supabaseAnonKey = (siteConfig.customFields?.SUPABASE_ANON_KEY as string) || '';
+const rawPublishableKey =
+  (siteConfig.customFields?.SUPABASE_PUBLISHABLE_KEY as string) ||
+  (siteConfig.customFields?.SUPABASE_ANON_KEY as string) ||
+  '';
+const supabasePublishableKey = rawPublishableKey.startsWith('sb_secret_') ? '' : rawPublishableKey;
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
 
 export const supabase = createClient(
   supabaseUrl || 'https://unconfigured.invalid',
-  supabaseAnonKey || 'unconfigured-anon-key',
+  supabasePublishableKey || 'unconfigured-publishable-key',
 );
 
 export interface PublisherProfile {
-  id: string;
+  id?: string;
+  user_id: string;
   publisher_id: string;
   display_name: string;
   avatar_url: string;
+  verified?: boolean;
 }
 
 export function useAuth() {
@@ -55,16 +61,22 @@ export function useAuth() {
       const { data, error } = await supabase
         .from('publishers')
         .select('*')
-        .eq('id', currentUser.id)
+        .eq('user_id', currentUser.id)
         .single();
 
       if (error && error.code === 'PGRST116') {
         const meta = currentUser.user_metadata || {};
         const fallbackId = currentUser.id.split('-')[0];
+        const rawHandle = String(meta.user_name || `user-${fallbackId}`)
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .replace(/-{2,}/g, '-')
+          .slice(0, 39);
 
         const newProfile = {
-          id: currentUser.id,
-          publisher_id: meta.user_name || `user-${fallbackId}`,
+          user_id: currentUser.id,
+          publisher_id: rawHandle.length >= 2 ? rawHandle : `user-${fallbackId}`,
           display_name: meta.full_name || meta.user_name || `Publisher ${fallbackId}`,
           avatar_url: meta.avatar_url || '',
         };

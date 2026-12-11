@@ -77,10 +77,10 @@ const config = {
     faster: false,
   },
 
-  url: 'https://monostudio.dev',
+  url: process.env.SITE_URL || 'https://monostudio-code.vercel.app',
   baseUrl: BASE_URL,
-  organizationName: 'cranonic',
-  projectName: 'mono-sdk',
+  organizationName: 'monostudio-in',
+  projectName: 'mscode-sdk',
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
 
@@ -91,7 +91,7 @@ const config = {
 
   customFields: {
     SUPABASE_URL: process.env.SUPABASE_URL,
-    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+    SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY,
   },
 
   presets: [
@@ -101,7 +101,7 @@ const config = {
       ({
         docs: {
           sidebarPath: './sidebars.js',
-          editUrl: 'https://github.com/cranonic/mono-sdk/tree/main/docs-site/',
+          editUrl: 'https://github.com/monostudio-in/mscode-sdk/tree/main/docs-site/',
         },
         blog: false,
         theme: {
@@ -161,7 +161,7 @@ const config = {
             position: 'right',
           },
           {
-            href: 'https://github.com/cranonic/mscode',
+            href: 'https://github.com/monostudio-in/mscode',
             label: 'GitHub',
             position: 'right',
           },
@@ -186,9 +186,10 @@ const config = {
             title: 'Developers',
             items: [
               { label: 'Build an Extension', to: '/docs/build/' },
-              { label: 'File Icon Theme Guide', to: '/docs/build/file-icon-theme' },
+              { label: 'Publishing & MSCE CLI', to: '/docs/build/build-package-publish' },
+              { label: 'Publishing Policy', to: '/docs/build/publishing-policy' },
+              { label: 'Security & Integrity', to: '/docs/build/security' },
               { label: 'Extension API Reference', to: '/docs/api/' },
-              { label: 'API Cookbook', to: '/docs/build/cookbook' },
             ],
           },
           {
@@ -200,15 +201,24 @@ const config = {
             ],
           },
           {
+            title: 'Legal & Trust',
+            items: [
+              { label: 'Terms of Service', to: '/legal/terms' },
+              { label: 'Privacy Policy', to: '/legal/privacy' },
+              { label: 'Content Policy', to: '/legal/content-policy' },
+              { label: 'DMCA / Takedown', to: '/legal/takedown' },
+            ],
+          },
+          {
             title: 'Community',
             items: [
               { label: 'Telegram Channel', href: 'https://t.me/monostudio_in' },
-              { label: 'Mono Studio GitHub', href: 'https://github.com/cranonic/mscode' },
-              { label: 'Mono SDK GitHub', href: 'https://github.com/cranonic/mono-sdk' },
+              { label: 'Mono Studio GitHub', href: 'https://github.com/monostudio-in/mscode' },
+              { label: 'Mono SDK GitHub', href: 'https://github.com/monostudio-in/mscode-sdk' },
             ],
           },
         ],
-        copyright: `Copyright © ${new Date().getFullYear()} Mono Studio (cranonic).`,
+        copyright: `Copyright © ${new Date().getFullYear()} Mono Studio (monostudio-in).`,
       },
       prism: {
         theme: prismThemes.github,

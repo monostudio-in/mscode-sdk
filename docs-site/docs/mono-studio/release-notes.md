@@ -12,5 +12,5 @@ Summary of shipped capabilities in the Mono Studio platform and Extension SDK.
 - **Multi-Browser & Server Workflows**:
   - `mscode.window.browser` enables Live Server, PHP built-in server, and LAMP Apache/Adminer previews directly inside IDE tabs or side-by-side splits.
   - `mscode.terminalSwitch` routes commands cleanly between Android native binaries and Alpine `proot` Linux shells.
-- **Official `cranonic` Extension Ecosystem**: 13 maintained official extensions spanning PHP, Python, Java, Prettier, HTML/CSS + Live Server, TypeScript/JS, JSON, Dart, C/C++, SQL, LAMP Stack, and Code Runner.
+- **Official `monostudio-in` Extension Ecosystem**: 13 maintained official extensions spanning PHP, Python, Java, Prettier, HTML/CSS + Live Server, TypeScript/JS, JSON, Dart, C/C++, SQL, LAMP Stack, and Code Runner.
 - **Documentation & Beginner Onboarding**: Split documentation into dedicated guides for **Mono Studio Users**, **Extension Builders** (step-by-step File Icon Theme, Color Theme, LSP, Formatter, Tasks, and Localization tutorials), and the **Extension API Reference**.

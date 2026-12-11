@@ -1,0 +1,20 @@
+{
+  "name": "{{PKG_NAME}}",
+  "version": "{{VERSION}}",
+  "publisher": "{{PUBLISHER}}",
+  "description": "{{EXT_DESC}}",
+  "license": "{{LICENSE}}",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "msce build",
+    "watch": "msce watch",
+    "package": "msce package",
+    "validate": "msce validate",
+    "sync-types": "msce sync-types",
+    "publish": "msce publish"
+  },
+  "devDependencies": {
+    "@monostudio/msce": "^1.1.0"
+  }
+}

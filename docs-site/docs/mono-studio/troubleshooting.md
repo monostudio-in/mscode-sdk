@@ -52,4 +52,4 @@ Yes. VS Code Color Themes (TextMate `tokenColors` + `colors`) and standard snipp
 ### Where can I get community help or report bugs?
 
 - **Telegram**: [https://t.me/monostudio_in](https://t.me/monostudio_in)
-- **GitHub Issues**: [https://github.com/cranonic/mscode/issues](https://github.com/cranonic/mscode/issues)
+- **GitHub Issues**: [https://github.com/monostudio-in/mscode/issues](https://github.com/monostudio-in/mscode/issues)

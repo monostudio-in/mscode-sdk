@@ -1,73 +1,77 @@
 ---
-title: Build, Package & Publish (.msxt)
-sidebar_label: Build, Package & Publish
+title: Build, Package & Publish
+description: Package your Mono Studio extension into a .msxt archive and publish via @monostudio/msce v2 or the Publisher Console.
 ---
 
-Everything you need to know about **`@monostudio/msce`**, Mono Studio's official CLI for extension scaffolding, type syncing, validation, bundling, `.msxt` packaging, and publishing.
+# Build, Package & Publish
 
-## CLI Command Reference
+Mono Studio extensions are distributed as signed, checksum-verified `.msxt` zip archives through the **Mono Studio Extension Registry**.
 
-| Command | Purpose |
-| --- | --- |
-| `npx @monostudio/msce` | Interactive scaffolder offering 10 project templates (`basic`, `sidebar`, `menu-option`, `formatter`, `lsp`, `color-theme`, `icon-theme`, `product-icon-theme`, `snippets`, `localization`) |
-| `npx @monostudio/msce init` / `sync-types` | Sync the latest `@mscode/api` `.d.ts` definitions into `.mscode/types` |
-| `npx @monostudio/msce validate` | Validate `manifest.json(c)`, asset paths, and forbidden Node built-in imports |
-| `npx @monostudio/msce build [--dev]` | Compile `manifest.source` via `esbuild` to `manifest.main` and run declarative `msce.copy` rules |
-| `npx @monostudio/msce watch [--dev]` | Watch source files and incrementally rebuild on change |
-| `npx @monostudio/msce package [--out <file.msxt>]` | Validate, build, trace theme/icon/NLS/l10n assets, strip `source`, and output `<id>-<version>.msxt` |
-| `npx @monostudio/msce publish [--token <token>]` | Package `.msxt` and upload to the Mono Studio Registry (`MSCE_TOKEN` env var or `--token`) |
+## 1. Prerequisites
 
-## Custom `package.json` Bundler Options (`msce`)
+- **Node.js 22+ or 24 LTS**
+- `@monostudio/msce` **v2.0.0** or later (`npm install -g @monostudio/msce` or run via `npx @monostudio/msce`)
+- A **Mono Studio Publisher** account at [`/publisher`](/publisher)
 
-You can customize `esbuild` and asset copies in `package.json`:
+:::note
+Legacy single-request upload endpoints (`/api/publish` and `/api/upload`) have been retired and return HTTP `410 Gone`. Upgrade to `@monostudio/msce >= 2.0.0` to use the signed-upload pipeline.
+:::
 
-```json
-{
-  "msce": {
-    "platform": "browser",
-    "target": ["es2020"],
-    "minify": true,
-    "external": [],
-    "copy": [
-      { "from": "assets", "to": "dist/assets" }
-    ],
-    "files": ["CHANGELOG.md"]
-  }
-}
-```
+## 2. Manifest Rules & ID Grammar
 
-## Archive Packaging Rules
+Every extension must include a root `manifest.json` (or `manifest.jsonc`) with:
 
-When running `npx @monostudio/msce package`:
+- **`publisher`**: lowercase handle matching `^[a-z0-9]+(-[a-z0-9]+)*$` (2–39 characters)
+- **`id`**: 1–3 dot-separated segments matching `[a-z0-9]+(-[a-z0-9]+)*` (for example `code-runner`, `language-support.cpp`, `language-support.dart`)
+- **Canonical registry ID**: `<publisher>.<id>` (≤ 100 characters, never doubled if `id` already begins with `<publisher>.`)
+- **`version`**: valid SemVer (`MAJOR.MINOR.PATCH`). Published versions are **immutable**—each update must strictly increase `version`.
+- **`icon`** (optional): PNG, WebP, or JPG (converted server-side into 128px & 512px WebP assets). **SVG icons are rejected.**
+- **Localization (`manifest.nls.json`)**: If your manifest uses `%ext.name%`, `%ext.description%`, or `%command.*%` placeholders, include `manifest.nls.json` (and optional `manifest.nls.<locale>.json` files) at the root of the archive. The build worker extracts and indexes these automatically so Store listings and Contributions tabs always display resolved titles.
 
-1. `manifest.jsonc` or `manifest.json` is stripped of comments and trailing commas, `"source"` is removed, and clean `manifest.json` is written to the archive root.
-2. Any icon referenced in `contributes.iconThemes` or `contributes.productIconThemes` (including `iconPath`, `svgPath`, and `fonts[].src[].path`) is automatically traced and packed into the `.msxt` zip.
-3. All `manifest.nls*.json` files and the `l10n/` directory are automatically included.
-4. `README.md`, `CHANGELOG.md`, `LICENSE`, `LICENSE.txt`, and `manifest.icon` are packed automatically if present.
-
-## Testing Locally Before Publishing
-
-<Steps>
-<Step title="Build and inspect output">
+## 3. Package & Validate Locally
 
 ```bash
+# Validate manifest IDs, SemVer, icon format, and archive bounds
 npx @monostudio/msce validate
+
+# Build your extension bundle (if using TypeScript/esbuild) and package into .msxt
 npx @monostudio/msce package
 ```
 
-</Step>
-<Step title="Sideload in Mono Studio">
+## 4. Generate a CLI Publish Token
 
-In Mono Studio → **Extensions** (`Ctrl+Shift+X`) → **`...`** → **Install from MSXT...**, select `<id>-<version>.msxt`.
+1. Sign in to the [Publisher Console](/publisher?tab=settings).
+2. Open **Settings & Tokens** → **CLI Publish Tokens**.
+3. Give the token a name (e.g. `GitHub Actions CI`), choose scope **`Publish & Lifecycle`**, select an expiration (`30`, `90`, `365` days, or `never`), and click **Generate Token**.
+4. Copy the token immediately—it is generated server-side, stored only as a SHA-256 hash, and shown once.
 
-</Step>
-<Step title="Publish to the Extension Store">
+## 5. Publish via CLI or Web Console
 
-Sign in on the [Publisher Dashboard](/publisher), generate or copy your publisher token, and publish:
+### Option A: Publish from CLI / CI
 
 ```bash
-MSCE_TOKEN=your_token npx @monostudio/msce publish
+export MSCE_TOKEN="msce_live_..."
+npx @monostudio/msce publish
 ```
 
-</Step>
-</Steps>
+The CLI automatically:
+1. Validates the archive locally and calls `POST /api/publish/init` to reserve the version and obtain a short-lived signed upload URL.
+2. Uploads the `.msxt` binary directly via `PUT` to isolated private `incoming/` storage (up to **50 MB**).
+3. Calls `POST /api/publish/finalize` to trigger the automated verification pipeline.
+4. Polls `GET /api/publish/status?uploadId=...` and prints live validation stages until the release is **`published`** (or reports the exact rejection reason).
+
+### Option B: Publish from the Browser
+
+Open [Publisher Console → Publish / Update](/publisher?tab=publish), drag and drop your `.msxt` file, verify the live localized Storefront preview, and click **Publish**.
+
+## 6. Managing Releases (Yank, Unyank & Delete)
+
+Published versions are immutable and cannot be overwritten.
+
+- **Yank a version** (blocks new installs while keeping audit history):
+  ```bash
+  MSCE_TOKEN="msce_live_..." npx @monostudio/msce yank <publisher.ext-id> <version> --reason "Fix critical bug in v1.2.1"
+  ```
+  Or manage versions directly from [Publisher Console → Extensions → Manage](/publisher).
+- **Unyank / Restore** a previously yanked release from the Publisher Console.
+- **Delete an extension** soft-removes it from the Store catalog and triggers automated release cleanup in the registry.

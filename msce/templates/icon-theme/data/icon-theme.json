@@ -1,0 +1,64 @@
+{
+  "iconDefinitions": {
+    "_file_default": { "iconPath": "../assets/icons/file.svg" },
+    "_folder_default": { "iconPath": "../assets/icons/folder.svg" },
+    "_folder_open": { "iconPath": "../assets/icons/folder-open.svg" },
+    "_folder_src": { "iconPath": "../assets/icons/folder-src.svg" },
+    "_folder_src_open": { "iconPath": "../assets/icons/folder-src-open.svg" },
+    "_json": { "iconPath": "../assets/icons/json.svg" },
+    "_javascript": { "iconPath": "../assets/icons/javascript.svg" },
+    "_typescript": { "iconPath": "../assets/icons/typescript.svg" },
+    "_react": { "iconPath": "../assets/icons/react.svg" },
+    "_test_file": { "iconPath": "../assets/icons/test.svg" }
+  },
+
+  "file": "_file_default",
+  "folder": "_folder_default",
+  "folderExpanded": "_folder_open",
+
+  "folderNames": {
+    "src": "_folder_src",
+    "core": "_folder_src",
+    "components": "_folder_src"
+  },
+
+  "folderNamesExpanded": {
+    "src": "_folder_src_open",
+    "core": "_folder_src_open",
+    "components": "_folder_src_open"
+  },
+
+  "fileNames": {
+    "package.json": "_json",
+    "manifest.json": "_json",
+    "tsconfig.json": "_json",
+    ".gitignore": "_file_default"
+  },
+
+  "fileExtensions": {
+    "js": "_javascript",
+    "cjs": "_javascript",
+    "mjs": "_javascript",
+    "ts": "_typescript",
+    "mts": "_typescript",
+    "cts": "_typescript",
+    "jsx": "_react",
+    "tsx": "_react",
+    "json": "_json",
+    "jsonc": "_json",
+    "test.ts": "_test_file",
+    "spec.ts": "_test_file",
+    "test.tsx": "_test_file",
+    "spec.tsx": "_test_file"
+  },
+
+  "languageIds": {
+    "javascript": "_javascript",
+    "typescript": "_typescript",
+    "javascriptreact": "_react",
+    "typescriptreact": "_react",
+    "react": "_react",
+    "json": "_json",
+    "jsonc": "_json"
+  }
+}
