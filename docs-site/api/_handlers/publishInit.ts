@@ -12,8 +12,10 @@ import {
 import {
   MAX_UPLOAD_BYTES,
   buildAssetFilename,
+  checkBrandRestriction,
   isVersionStrictlyGreater,
   validateAndBuildExtensionId,
+  validatePublisherDisplayName,
   validateSemver,
 } from '../_lib/validation';
 
@@ -36,8 +38,24 @@ export async function handlePublishInit(req: VercelRequest, res: VercelResponse)
   const { actor } = auth;
   if (!actor.publisher) {
     return res.status(403).json({
-      error: 'No publisher profile found. Claim your publisher handle in Publisher Settings first.',
+      error: 'No publisher profile found. Claim your publisher ID and name in Profile Settings first.',
+      code: 'PUBLISHER_PROFILE_MISSING',
+      suggestProfileFix: true,
     });
+  }
+
+  const allowReserved = actor.isAdmin || Boolean(actor.publisher.verified);
+  if (!allowReserved) {
+    const displayCheck = validatePublisherDisplayName(actor.publisher.display_name || '', {
+      allowReserved: false,
+    });
+    if (!displayCheck.ok) {
+      return res.status(400).json({
+        error: `${displayCheck.error} Update your display name in Profile Settings before publishing.`,
+        code: displayCheck.code || 'RESERVED_MONO_STUDIO',
+        suggestProfileFix: true,
+      });
+    }
   }
 
   const ipHash = hashIpWithDailySalt(getClientIp(req));
@@ -48,17 +66,37 @@ export async function handlePublishInit(req: VercelRequest, res: VercelResponse)
 
   const body = (req.body || {}) as Record<string, unknown>;
   const manifestIdRaw = String(body.manifestId || body.id || '').trim();
+  const manifestPublisherRaw = String(body.manifestPublisher || '').trim();
   const versionRaw = String(body.version || '').trim();
   const sizeBytes = Number(body.sizeBytes || 0);
   const categoryOverride = typeof body.category === 'string' ? body.category.trim().slice(0, 40) : undefined;
   const changelogNotes = typeof body.changelog === 'string' ? body.changelog.slice(0, 32000) : undefined;
 
+  if (!allowReserved && manifestPublisherRaw) {
+    const pubManifestCheck = checkBrandRestriction(manifestPublisherRaw);
+    if (pubManifestCheck.restricted) {
+      return res.status(400).json({
+        error: `${pubManifestCheck.reason} Check your manifest.json and Profile Settings.`,
+        code: pubManifestCheck.code || 'RESERVED_MONO_STUDIO',
+        suggestProfileFix: true,
+      });
+    }
+  }
+
   const idCheck = validateAndBuildExtensionId(actor.publisher.publisher_id, manifestIdRaw, {
-    allowReserved: actor.isAdmin || actor.publisher.verified,
+    allowReserved,
     allowImitatedPrefix: actor.isAdmin,
   });
   if (!idCheck.ok || !idCheck.value) {
-    return res.status(400).json({ error: idCheck.error });
+    const isBrandOrProfileIssue =
+      idCheck.code === 'RESERVED_MONO_STUDIO' ||
+      idCheck.code === 'RESERVED_NAMESPACE' ||
+      idCheck.code === 'INVALID_FORMAT';
+    return res.status(400).json({
+      error: idCheck.error,
+      code: idCheck.code,
+      suggestProfileFix: isBrandOrProfileIssue,
+    });
   }
 
   const verCheck = validateSemver(versionRaw);

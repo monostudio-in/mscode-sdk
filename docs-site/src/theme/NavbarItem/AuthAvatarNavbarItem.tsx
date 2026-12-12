@@ -14,14 +14,9 @@ export default function AuthAvatarNavbarItem({ mobile = false }: { mobile?: bool
   return (
     <Link
       to="/publisher"
-      className={mobile ? 'menu__link' : 'navbar__item navbar__link'}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '8px',
-        fontWeight: 500,
-      }}
+      className={mobile ? 'menu__link ms-nav-auth ms-nav-auth--mobile' : 'navbar__item navbar__link ms-nav-auth'}
       aria-label={user ? `Publisher Dashboard (${displayName})` : 'Publisher Dashboard'}
+      title={user ? displayName : 'Publisher Dashboard'}
     >
       {avatarUrl ? (
         <img
@@ -29,14 +24,11 @@ export default function AuthAvatarNavbarItem({ mobile = false }: { mobile?: bool
           alt={displayName}
           width={22}
           height={22}
-          style={{
-            borderRadius: '50%',
-            objectFit: 'cover',
-            border: '1px solid var(--ifm-color-emphasis-300)',
-          }}
+          referrerPolicy="no-referrer"
+          className="ms-nav-auth-avatar"
         />
       ) : null}
-      <span>{user ? displayName : 'Publisher'}</span>
+      <span className="ms-nav-auth-name">{user ? displayName : 'Publisher'}</span>
     </Link>
   );
 }

@@ -1,6 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DS } from './_ds';
 import { supabase, isSupabaseConfigured, type PublisherProfile } from '@site/src/hooks/useAuth';
+import {
+  checkLivePublisherAvailability,
+  savePublisherProfile,
+  validatePublisherDisplayName,
+  validatePublisherId,
+  type LiveAvailabilityField,
+} from '@site/src/utils/publisherValidation';
 
 export interface PublisherApiKey {
   id: string;
@@ -31,8 +38,14 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
   onProfileSaved,
   onSignOut,
 }) => {
+  const lastProfileKeyRef = useRef<string>('');
   const [displayName, setDisplayName] = useState(profile?.display_name || '');
   const [publisherId, setPublisherId] = useState(profile?.publisher_id || '');
+  const [nameEdited, setNameEdited] = useState(false);
+  const [handleEdited, setHandleEdited] = useState(false);
+  const [checkingAvail, setCheckingAvail] = useState(false);
+  const [handleStatus, setHandleStatus] = useState<LiveAvailabilityField | null>(null);
+  const [nameStatus, setNameStatus] = useState<LiveAvailabilityField | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -47,9 +60,71 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
+    const key = `${profile?.user_id || ''}::${profile?.display_name || ''}::${profile?.publisher_id || ''}`;
+    if (lastProfileKeyRef.current === key) return;
+    lastProfileKeyRef.current = key;
     setDisplayName(profile?.display_name || '');
     setPublisherId(profile?.publisher_id || '');
-  }, [profile]);
+    setNameEdited(false);
+    setHandleEdited(false);
+    setNameStatus(null);
+    setHandleStatus(null);
+  }, [profile?.user_id, profile?.display_name, profile?.publisher_id]);
+
+  const savedName = (profile?.display_name || '').trim();
+  const savedHandle = (profile?.publisher_id || '').trim();
+  const trimmedName = displayName.trim();
+  const trimmedHandle = publisherId.trim();
+
+  const currentNameInvalid = Boolean(
+    trimmedName && !validatePublisherDisplayName(trimmedName, { allowReserved: Boolean(profile?.verified) }).ok,
+  );
+  const currentHandleInvalid = Boolean(
+    trimmedHandle && !validatePublisherId(trimmedHandle, { allowReserved: Boolean(profile?.verified) }).ok,
+  );
+
+  const shouldCheckName = Boolean(trimmedName) && ((nameEdited && trimmedName !== savedName) || currentNameInvalid);
+  const shouldCheckHandle =
+    Boolean(trimmedHandle) && ((handleEdited && trimmedHandle !== savedHandle) || currentHandleInvalid);
+
+  // Live availability validation only after user edits a field (or if saved value itself is invalid)
+  useEffect(() => {
+    if (!trimmedHandle) setHandleStatus(null);
+    if (!trimmedName) setNameStatus(null);
+    if (!shouldCheckHandle && !shouldCheckName) {
+      if (trimmedHandle && !shouldCheckHandle) setHandleStatus(null);
+      if (trimmedName && !shouldCheckName) setNameStatus(null);
+      setCheckingAvail(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setCheckingAvail(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await checkLivePublisherAvailability({
+          handle: shouldCheckHandle ? trimmedHandle : undefined,
+          displayName: shouldCheckName ? trimmedName : undefined,
+          userId: user?.id,
+          allowReserved: Boolean(profile?.verified),
+          signal: controller.signal,
+        });
+        setHandleStatus(shouldCheckHandle ? res.handle : null);
+        setNameStatus(shouldCheckName ? res.displayName : null);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          // Non-blocking fallback
+        }
+      } finally {
+        setCheckingAvail(false);
+      }
+    }, 280);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedHandle, trimmedName, shouldCheckHandle, shouldCheckName, user?.id, profile?.verified]);
 
   const loadKeys = useCallback(async () => {
     if (!isSupabaseConfigured || !user?.id) {
@@ -85,36 +160,18 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-    const cleanHandle = publisherId
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .replace(/-{2,}/g, '-');
-
-    if (cleanHandle.length < 2 || cleanHandle.length > 39) {
-      setProfileFeedback({ type: 'err', text: 'Publisher handle must be 2–39 lowercase alphanumeric/hyphen characters.' });
-      return;
-    }
 
     setSavingProfile(true);
     setProfileFeedback(null);
     try {
-      const payload = {
-        user_id: user.id,
-        publisher_id: cleanHandle,
-        display_name: displayName.trim() || cleanHandle,
-        avatar_url: profile?.avatar_url || user?.user_metadata?.avatar_url || '',
-      };
-
-      const { data, error } = await supabase
-        .from('publishers')
-        .upsert(payload, { onConflict: 'user_id' })
-        .select()
-        .single();
-
-      if (error) throw error;
-      onProfileSaved((data as PublisherProfile) || payload);
+      const saved = await savePublisherProfile({
+        user,
+        handle: publisherId,
+        displayName,
+        avatarUrl: profile?.avatar_url || user?.user_metadata?.avatar_url || '',
+        allowReserved: Boolean(profile?.verified),
+      });
+      onProfileSaved(saved);
       setProfileFeedback({ type: 'ok', text: 'Publisher profile updated.' });
     } catch (err: any) {
       setProfileFeedback({ type: 'err', text: err?.message || 'Failed to update profile.' });
@@ -191,6 +248,47 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
     }
   };
 
+  const renderFieldStatus = (status: LiveAvailabilityField | null) => {
+    if (checkingAvail) {
+      return (
+        <div style={{ marginTop: '6px', fontSize: '12px', color: DS.textMuted }}>
+          Checking live availability...
+        </div>
+      );
+    }
+    if (!status || !status.checked) return null;
+    const isOk = status.valid && status.available;
+    return (
+      <div
+        role="status"
+        style={{
+          marginTop: '6px',
+          fontSize: '12px',
+          fontWeight: 600,
+          color: isOk ? DS.success : DS.danger,
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '6px',
+          lineHeight: 1.4,
+        }}
+      >
+        <span aria-hidden="true">{isOk ? '✓' : '✕'}</span>
+        <span>
+          {isOk ? 'Available' : 'Not available'} — {status.reason}
+        </span>
+      </div>
+    );
+  };
+
+  const canSaveProfile =
+    !savingProfile &&
+    !checkingAvail &&
+    Boolean(trimmedHandle) &&
+    Boolean(trimmedName) &&
+    (trimmedName !== savedName || trimmedHandle !== savedHandle) &&
+    (!shouldCheckHandle || Boolean(handleStatus && handleStatus.valid && handleStatus.available)) &&
+    (!shouldCheckName || Boolean(nameStatus && nameStatus.valid && nameStatus.available));
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       {/* ── Section 1: Publisher Identity ── */}
@@ -208,7 +306,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               Publisher Profile
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
-              Configure the public display name and lowercase namespace handle used for your extensions.
+              Configure your public display name and lowercase namespace ID. Names resembling Mono Studio (such as <code>mono.studio</code>, <code>monostudio</code>, or <code>mono_studio</code>) are reserved.
             </p>
           </div>
           {profile?.avatar_url ? (
@@ -229,9 +327,15 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               type="text"
               className="ds-input"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              onChange={(e) => {
+                setNameEdited(true);
+                setDisplayName(e.target.value);
+                if (!e.target.value.trim()) setNameStatus(null);
+                setProfileFeedback(null);
+              }}
               placeholder="Acme Studio"
             />
+            {renderFieldStatus(nameStatus)}
           </div>
 
           <div>
@@ -242,9 +346,15 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
               className="ds-input"
               style={{ fontFamily: DS.fontMono }}
               value={publisherId}
-              onChange={(e) => setPublisherId(e.target.value)}
+              onChange={(e) => {
+                setHandleEdited(true);
+                setPublisherId(e.target.value);
+                if (!e.target.value.trim()) setHandleStatus(null);
+                setProfileFeedback(null);
+              }}
               placeholder="acme"
             />
+            {renderFieldStatus(handleStatus)}
           </div>
 
           <div>
@@ -260,7 +370,12 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
           </div>
 
           <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', paddingTop: '6px' }}>
-            <button type="submit" disabled={savingProfile} className="ds-btn ds-btn-primary">
+            <button
+              type="submit"
+              disabled={!canSaveProfile}
+              className="ds-btn ds-btn-primary"
+              style={{ opacity: !canSaveProfile ? 0.55 : 1 }}
+            >
               {savingProfile ? 'Saving...' : 'Save Profile'}
             </button>
             {profileFeedback && (

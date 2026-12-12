@@ -1,9 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Link from '@docusaurus/Link';
 import semver from 'semver';
 import { DS } from './_ds';
 import { parseMsxtArchive, type ParsedMsxtPackage } from './msxtParser';
 import { ExtensionPreviewPane, type ExtensionVersionSummary } from './ExtensionPreviewPane';
 import { supabase, isSupabaseConfigured } from '@site/src/hooks/useAuth';
+import {
+  checkBrandRestriction,
+  isProfileIdentityRestrictionError,
+  validateAndBuildExtensionId,
+  validatePublisherDisplayName,
+} from '@site/src/utils/publisherValidation';
 
 export interface PublisherExtensionRow {
   id: string;
@@ -44,9 +51,11 @@ export interface PublisherExtensionRow {
 interface PublishDropzonePanelProps {
   publisherHandle: string;
   publisherDisplayName: string;
+  isVerifiedPublisher?: boolean;
   existingExtensions: PublisherExtensionRow[];
   initialUpdateTargetId?: string | null;
   onPublishedSuccess: (extensionId: string) => void;
+  onGoToProfileSettings?: () => void;
   onCancel?: () => void;
 }
 
@@ -106,9 +115,11 @@ function getTypingDelayMs(text: string, nextIndex: number): number {
 export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   publisherHandle,
   publisherDisplayName,
+  isVerifiedPublisher = false,
   existingExtensions,
   initialUpdateTargetId,
   onPublishedSuccess,
+  onGoToProfileSettings,
   onCancel,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -134,7 +145,11 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   const [typedCount, setTypedCount] = useState<number>(0);
   const [queueTick, setQueueTick] = useState<number>(0);
   const [processingElapsedSec, setProcessingElapsedSec] = useState<number | null>(null);
-  const [submitFeedback, setSubmitFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
+  const [submitFeedback, setSubmitFeedback] = useState<{
+    type: 'ok' | 'err' | 'info';
+    text: string;
+    suggestProfileFix?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (initialUpdateTargetId) {
@@ -343,7 +358,35 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     return null;
   })();
 
+  const identityErrors: string[] = [];
+  if (!isVerifiedPublisher) {
+    const displayRes = validatePublisherDisplayName(publisherDisplayName || '', { allowReserved: false });
+    if (!displayRes.ok && displayRes.error) {
+      identityErrors.push(
+        `Your Profile Display Name (${publisherDisplayName || 'unset'}) cannot be used: ${displayRes.error}`,
+      );
+    }
+    if (parsed) {
+      const idCheck = validateAndBuildExtensionId(publisherHandle, parsed.id, {
+        allowReserved: false,
+        allowImitatedPrefix: false,
+      });
+      if (!idCheck.ok && idCheck.error) {
+        identityErrors.push(idCheck.error);
+      }
+      if (parsed.publisher) {
+        const manPubBrand = checkBrandRestriction(parsed.publisher);
+        if (manPubBrand.restricted && manPubBrand.reason) {
+          identityErrors.push(`Package manifest.publisher "${parsed.publisher}": ${manPubBrand.reason}`);
+        }
+      }
+    }
+  }
+
+  const hasProfileIdentityIssue = identityErrors.length > 0;
+
   const allErrors = [
+    ...identityErrors,
     ...(parsed?.validationErrors || []),
     ...(versionMismatchError ? [versionMismatchError] : []),
   ];
@@ -444,6 +487,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         },
         body: JSON.stringify({
           manifestId: manifestIdToSend,
+          manifestPublisher: parsed.publisher || undefined,
           version: parsed.version,
           sizeBytes: parsed.sizeBytes,
           category: categoryOverride,
@@ -452,7 +496,13 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
       });
       const initJson = await initRes.json();
       if (!initRes.ok) {
-        throw new Error(initJson?.error || `Failed to initialize publish (${initRes.status}).`);
+        const errObj = new Error(initJson?.error || `Failed to initialize publish (${initRes.status}).`) as Error & {
+          suggestProfileFix?: boolean;
+          code?: string;
+        };
+        errObj.suggestProfileFix = Boolean(initJson?.suggestProfileFix);
+        errObj.code = initJson?.code;
+        throw errObj;
       }
 
       if (initJson.replacedPrevious && initJson.notice) {
@@ -504,10 +554,14 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
       setStage('failed');
       setProcessingElapsedSec(null);
       const errText = err?.message || 'Publish failed. Please check your manifest and try again.';
+      const suggestFix =
+        Boolean(err?.suggestProfileFix) ||
+        isProfileIdentityRestrictionError(errText, err?.code);
       enqueueStage('failed', errText);
       setSubmitFeedback({
         type: 'err',
         text: errText,
+        suggestProfileFix: suggestFix,
       });
     }
   };
@@ -748,7 +802,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           {allErrors.length > 0 && (
             <div
               style={{
-                padding: '12px 16px',
+                padding: '14px 16px',
                 background: DS.dangerDim,
                 border: `1px solid ${DS.danger}`,
                 borderRadius: DS.radius2,
@@ -756,12 +810,52 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
                 fontSize: '13px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '4px',
+                gap: '8px',
               }}
             >
-              {allErrors.map((err) => (
-                <div key={err}>• {err}</div>
-              ))}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {allErrors.map((err) => (
+                  <div key={err}>• {err}</div>
+                ))}
+              </div>
+              {hasProfileIdentityIssue && (
+                <div
+                  style={{
+                    marginTop: '4px',
+                    paddingTop: '10px',
+                    borderTop: `1px solid ${DS.dangerBorder}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    color: DS.text,
+                    fontSize: '12px',
+                  }}
+                >
+                  <span>
+                    Suggestion: Open your Profile Settings to update your Publisher Name and Namespace ID to a unique, non-Mono Studio identifier.
+                  </span>
+                  {onGoToProfileSettings ? (
+                    <button
+                      type="button"
+                      onClick={onGoToProfileSettings}
+                      className="ds-btn ds-btn-primary"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      Go to Profile Settings →
+                    </button>
+                  ) : (
+                    <Link
+                      to="/publisher?tab=settings"
+                      className="ds-btn ds-btn-primary"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      Go to Profile Settings →
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -877,21 +971,48 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           })()}
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', paddingTop: '6px' }}>
-            <div style={{ fontSize: '12px', color: DS.textMuted }}>
+            <div style={{ fontSize: '12px', color: DS.textMuted, flex: '1 1 280px' }}>
               {submitFeedback && (
-                <span
-                  style={{
-                    color:
-                      submitFeedback.type === 'ok'
-                        ? DS.success
-                        : submitFeedback.type === 'info'
-                          ? DS.accent
-                          : DS.danger,
-                    fontWeight: 600,
-                  }}
-                >
-                  {submitFeedback.text}
-                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+                  <span
+                    style={{
+                      color:
+                        submitFeedback.type === 'ok'
+                          ? DS.success
+                          : submitFeedback.type === 'info'
+                            ? DS.accent
+                            : DS.danger,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {submitFeedback.text}
+                  </span>
+                  {submitFeedback.suggestProfileFix && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span style={{ color: DS.text }}>
+                        Update your publisher name or namespace ID in Profile Settings:
+                      </span>
+                      {onGoToProfileSettings ? (
+                        <button
+                          type="button"
+                          onClick={onGoToProfileSettings}
+                          className="ds-btn ds-btn-primary"
+                          style={{ padding: '5px 12px', fontSize: '12px' }}
+                        >
+                          Fix in Profile Settings →
+                        </button>
+                      ) : (
+                        <Link
+                          to="/publisher?tab=settings"
+                          className="ds-btn ds-btn-primary"
+                          style={{ padding: '5px 12px', fontSize: '12px' }}
+                        >
+                          Fix in Profile Settings →
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 

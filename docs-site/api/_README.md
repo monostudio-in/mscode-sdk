@@ -11,7 +11,7 @@
 |---|---|---|---|
 | 1 | `api/publish.ts` | 30s | `POST /api/publish/init`, `POST /api/publish/finalize`, `GET /api/publish/status`, `GET /api/publish/status/:uploadId`, legacy 410 `/api/publish` & `/api/upload` |
 | 2 | `api/publish/callback.ts` | 30s | `POST /api/publish/callback` *(dedicated function because it requires `bodyParser: false` for raw-body HMAC-SHA256 verification)* |
-| 3 | `api/manage.ts` | 30s | `GET/POST/DELETE /api/tokens`, `POST /api/extensions/lifecycle`, `GET/POST /api/admin/moderate` |
+| 3 | `api/manage.ts` | 30s | `GET/POST/DELETE /api/tokens`, `POST /api/extensions/lifecycle`, `GET/POST /api/admin/moderate`, `GET /api/publishers/availability`, `POST /api/publishers/profile` |
 | 4 | `api/download.ts` | 60s | `GET /api/download`, `GET /api/download/:id/:version` *(includes streaming CORS relay)* |
 | 5 | `api/versions.ts` | 30s | `GET /api/versions`, `GET /api/versions/:id/:version` |
 | 6 | `api/health.ts` | 30s | `GET /api/health` |
@@ -20,7 +20,7 @@
 ## Underscore Directories (NOT counted by Vercel)
 
 - `api/_lib/` — Shared utilities (`server.ts`, `validation.ts`, `hmac.ts`).
-- `api/_handlers/` — Modular route handler implementations (`publishInit.ts`, `publishFinalize.ts`, `publishStatus.ts`, `tokens.ts`, `lifecycle.ts`, `moderate.ts`).
+- `api/_handlers/` — Modular route handler implementations (`publishInit.ts`, `publishFinalize.ts`, `publishStatus.ts`, `tokens.ts`, `lifecycle.ts`, `moderate.ts`, `publishers.ts`).
 - `api/_README.md` — This guide.
 
 ## Rules for Contributors

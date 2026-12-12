@@ -45,6 +45,14 @@
       "destination": "/api/manage?route=moderate"
     },
     {
+      "source": "/api/publishers/availability",
+      "destination": "/api/manage?route=publisher-availability"
+    },
+    {
+      "source": "/api/publishers/profile",
+      "destination": "/api/manage?route=publisher-profile"
+    },
+    {
       "source": "/api/download/:id/:version",
       "destination": "/api/download?id=:id&version=:version"
     },

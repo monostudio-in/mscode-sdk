@@ -483,6 +483,49 @@ export const GLOBAL_CSS = `
     text-align: left;
   }
 
+  .ms-md-body img {
+    max-width: 100%;
+    height: auto;
+    vertical-align: middle;
+    border-radius: 6px;
+  }
+
+  .ms-md-body p img {
+    display: inline-block;
+  }
+
+  .ms-md-body [align='center'] {
+    text-align: center;
+  }
+
+  .ms-md-body [align='right'] {
+    text-align: right;
+  }
+
+  .ms-md-body [align='left'] {
+    text-align: left;
+  }
+
+  .ms-md-body hr {
+    border: none;
+    border-top: 1px solid ${DS.border};
+    margin: 1.4em 0;
+  }
+
+  .ms-md-body details {
+    border: 1px solid ${DS.border};
+    border-radius: ${DS.radius2};
+    padding: 10px 14px;
+    margin-bottom: 1em;
+    background: ${DS.bg};
+  }
+
+  .ms-md-body summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: ${DS.textStrong};
+  }
+
   @media (max-width: 1024px) {
     .ms-kpi-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));

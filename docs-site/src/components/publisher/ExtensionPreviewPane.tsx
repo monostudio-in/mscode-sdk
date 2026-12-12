@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { DS } from './_ds';
+import { SafeMarkdown } from './SafeMarkdown';
 import {
   resolveExtensionDisplayDescription,
   resolveExtensionDisplayName,
@@ -366,7 +366,7 @@ export const ExtensionPreviewPane: React.FC<{
           {activeTab === 'description' && (
             <div style={markdownStyle} className="ms-md-body">
               {data.readme && data.readme.trim() ? (
-                <ReactMarkdown>{data.readme}</ReactMarkdown>
+                <SafeMarkdown>{data.readme}</SafeMarkdown>
               ) : (
                 <div style={{ color: DS.textMuted, padding: '24px 0' }}>
                   No <code>README.md</code> description was supplied in this package. Summary:{' '}
@@ -379,7 +379,7 @@ export const ExtensionPreviewPane: React.FC<{
           {activeTab === 'changelog' && (
             <div style={markdownStyle} className="ms-md-body">
               {hasChangelog ? (
-                <ReactMarkdown>{data.changelog!}</ReactMarkdown>
+                <SafeMarkdown>{data.changelog!}</SafeMarkdown>
               ) : (
                 <div style={{ padding: '28px 0', color: DS.textMuted }}>
                   <strong style={{ display: 'block', color: DS.text, marginBottom: '6px' }}>

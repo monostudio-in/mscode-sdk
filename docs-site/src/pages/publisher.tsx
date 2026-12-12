@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
-import { useLocation } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import { useHistory, useLocation } from '@docusaurus/router';
 import { useAuth, supabase, isSupabaseConfigured, type PublisherProfile } from '@site/src/hooks/useAuth';
 import { DS, GLOBAL_CSS } from '@site/src/components/publisher/_ds';
 import { ExtensionPreviewPane, type ExtensionVersionSummary } from '@site/src/components/publisher/ExtensionPreviewPane';
 import { PublishDropzonePanel, type PublisherExtensionRow } from '@site/src/components/publisher/PublishDropzonePanel';
 import { PublisherSettingsPanel } from '@site/src/components/publisher/PublisherSettingsPanel';
+import { PublisherOnboardingWizard } from '@site/src/components/publisher/PublisherOnboardingWizard';
 import { resolveNlsString } from '@site/src/utils/nlsResolver';
 
 type ConsoleTab = 'extensions' | 'publish' | 'settings';
@@ -38,11 +40,15 @@ const NavIcons = {
 };
 
 export default function PublisherDashboard() {
-  const { user, profile, loading: authLoading, signInWithGitHub, signInWithGoogle, signOut } = useAuth();
+  const { user, profile, isNewAccount, setIsNewAccount, loading: authLoading, signInWithGitHub, signInWithGoogle, signOut } = useAuth();
   const location = useLocation();
+  const history = useHistory();
+  const homeUrl = useBaseUrl('/');
+  const monoCardUrl = useBaseUrl('/img/mono-social-card.png');
 
   const [profileOverride, setProfileOverride] = useState<PublisherProfile | null>(null);
   const activeProfile = profileOverride || profile;
+  const [hasLoadedExtensions, setHasLoadedExtensions] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<ConsoleTab>('extensions');
   const [extensions, setExtensions] = useState<PublisherExtensionRow[]>([]);
@@ -151,12 +157,15 @@ export default function PublisherDashboard() {
       setListError(err?.message || 'Failed to load published extensions.');
     } finally {
       setLoadingList(false);
+      setHasLoadedExtensions(true);
     }
   }, [user?.id, locale]);
 
   useEffect(() => {
     if (user?.id) {
       fetchPublisherExtensions();
+    } else {
+      setHasLoadedExtensions(false);
     }
   }, [user?.id, fetchPublisherExtensions]);
 
@@ -336,64 +345,101 @@ export default function PublisherDashboard() {
             </div>
           </main>
         ) : !user ? (
-          <main style={{ maxWidth: '540px', margin: '0 auto', padding: '80px 20px' }}>
+          <main style={{ maxWidth: '540px', margin: '0 auto', padding: '72px 20px' }}>
             <div
               style={{
                 background: DS.surface,
                 border: `1px solid ${DS.border}`,
                 borderRadius: DS.radius3,
-                padding: '36px 32px',
+                overflow: 'hidden',
               }}
             >
-              <div style={{ fontFamily: DS.fontMono, fontSize: '12px', color: DS.accent, marginBottom: '8px' }}>
-                Mono Studio Ecosystem
-              </div>
-              <h1 style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, margin: '0 0 10px' }}>
-                Publisher Console
-              </h1>
-              <p style={{ color: DS.textMuted, fontSize: '14px', lineHeight: 1.6, margin: '0 0 28px' }}>
-                Sign in to publish <code>.msxt</code> packages, manage release versions, and generate scoped CLI tokens.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '28px' }}>
-                <button
-                  type="button"
-                  onClick={signInWithGitHub}
-                  className="ds-btn ds-btn-primary"
-                  style={{ width: '100%', justifyContent: 'center', padding: '11px 16px' }}
+              <div style={{ height: '148px', position: 'relative', overflow: 'hidden', borderBottom: `1px solid ${DS.border}`, background: '#090b0f' }}>
+                <img
+                  src={monoCardUrl}
+                  alt="Mono Studio"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.9 }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'linear-gradient(180deg, rgba(9,11,15,0.15) 0%, rgba(9,11,15,0.88) 100%)',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    padding: '16px 32px',
+                  }}
                 >
-                  Continue with GitHub
-                </button>
-                <button
-                  type="button"
-                  onClick={signInWithGoogle}
-                  className="ds-btn ds-btn-ghost"
-                  style={{ width: '100%', justifyContent: 'center', padding: '11px 16px' }}
-                >
-                  Continue with Google
-                </button>
+                  <div style={{ fontFamily: DS.fontMono, fontSize: '12px', color: '#93c5fd', fontWeight: 600 }}>
+                    Mono Studio Ecosystem
+                  </div>
+                </div>
               </div>
 
-              <div
-                style={{
-                  paddingTop: '18px',
-                  borderTop: `1px solid ${DS.border}`,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  flexWrap: 'wrap',
-                  fontSize: '13px',
-                }}
-              >
-                <Link to="/store" style={{ color: DS.textMuted }}>
-                  Browse Store
-                </Link>
-                <Link to="/docs/build/build-package-publish" style={{ color: DS.accent }}>
-                  MSCE CLI Guide
-                </Link>
+              <div style={{ padding: '28px 32px 32px' }}>
+                <h1 style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, margin: '0 0 10px' }}>
+                  Publisher Console
+                </h1>
+                <p style={{ color: DS.textMuted, fontSize: '14px', lineHeight: 1.6, margin: '0 0 28px' }}>
+                  Sign in to publish <code>.msxt</code> packages, manage release versions, and generate scoped CLI tokens.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '28px' }}>
+                  <button
+                    type="button"
+                    onClick={signInWithGitHub}
+                    className="ds-btn ds-btn-primary"
+                    style={{ width: '100%', justifyContent: 'center', padding: '11px 16px' }}
+                  >
+                    Continue with GitHub
+                  </button>
+                  <button
+                    type="button"
+                    onClick={signInWithGoogle}
+                    className="ds-btn ds-btn-ghost"
+                    style={{ width: '100%', justifyContent: 'center', padding: '11px 16px' }}
+                  >
+                    Continue with Google
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    paddingTop: '18px',
+                    borderTop: `1px solid ${DS.border}`,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                    fontSize: '13px',
+                  }}
+                >
+                  <Link to="/store" style={{ color: DS.textMuted }}>
+                    Browse Store
+                  </Link>
+                  <Link to="/docs/build/build-package-publish" style={{ color: DS.accent }}>
+                    MSCE CLI Guide
+                  </Link>
+                </div>
               </div>
             </div>
           </main>
+        ) : isNewAccount && (!hasLoadedExtensions || extensions.length === 0) ? (
+          !hasLoadedExtensions ? (
+            <div style={{ maxWidth: '520px', margin: '0 auto', padding: '96px 20px', textAlign: 'center', color: DS.textMuted }}>
+              Preparing your Mono Studio publisher setup...
+            </div>
+          ) : (
+            <PublisherOnboardingWizard
+              user={user}
+              profile={activeProfile}
+              onProfileSaved={(updated) => setProfileOverride(updated)}
+              onCompleted={() => {
+                setIsNewAccount(false);
+                history.push(homeUrl);
+              }}
+            />
+          )
         ) : (
           <div className="ms-pub-shell">
             {/* ── Left Workspace Sidebar ── */}
@@ -1016,8 +1062,10 @@ export default function PublisherDashboard() {
                 <PublishDropzonePanel
                   publisherHandle={publisherHandle}
                   publisherDisplayName={activeProfile?.display_name || publisherHandle}
+                  isVerifiedPublisher={Boolean(activeProfile?.verified)}
                   existingExtensions={extensions}
                   initialUpdateTargetId={updateTargetId}
+                  onGoToProfileSettings={() => setActiveTab('settings')}
                   onPublishedSuccess={async (extId) => {
                     await fetchPublisherExtensions();
                     setUpdateTargetId(null);

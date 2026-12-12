@@ -62,9 +62,11 @@ html[data-theme='dark'] {
   --ms-doc-danger: #f87171;
 }
 
-/* ── Main Content Wrapper Padding ── */
-#__docusaurus_skipToContent_fallback {
-  padding: 16px;
+/* ── Main Content Wrapper Padding (explicitly 0 per layout spec) ── */
+#__docusaurus_skipToContent_fallback,
+.main-wrapper,
+[class*='mainWrapper'] {
+  padding: 0;
   box-sizing: border-box;
 }
 
@@ -72,6 +74,31 @@ html[data-theme='dark'] {
 .navbar {
   border-bottom: 1px solid var(--ms-doc-border);
   box-shadow: none;
+}
+
+.navbar__inner {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.navbar__items {
+  min-width: 0;
+}
+
+.navbar__items--right {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.navbar__toggle {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
 }
 
 .navbar-sidebar {
@@ -95,6 +122,95 @@ html[data-theme='dark'] {
 
 .navbar__logo img {
   border-radius: 6px;
+}
+
+.ms-nav-auth {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.ms-nav-auth-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  flex-shrink: 0;
+}
+
+.ms-nav-auth-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keep local search cleanly inline inside .navbar__items--right so it never overlaps profile */
+[class*='navbarSearchContainer'] {
+  position: static !important;
+  flex-shrink: 0;
+  padding: 0 0 0 4px !important;
+}
+
+.navbar__search {
+  margin-left: 0 !important;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1200px) and (min-width: 997px) {
+  .ms-nav-auth-name {
+    max-width: 105px;
+  }
+  .navbar__search-input {
+    width: 9.5rem !important;
+  }
+}
+
+@media (max-width: 996px) {
+  .navbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .navbar__items--right {
+    gap: 6px;
+  }
+
+  .ms-nav-auth:not(.ms-nav-auth--mobile) {
+    display: inline-flex;
+    padding: 4px 6px;
+  }
+
+  .ms-nav-auth-name {
+    max-width: 96px;
+  }
+
+  .navbar__search-input {
+    width: 8rem !important;
+  }
+
+  [class*='searchBarContainer'] {
+    margin-left: 0 !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .ms-nav-auth-name {
+    max-width: 78px;
+  }
+  .navbar__search-input:not(:focus) {
+    width: 2rem !important;
+  }
+  .navbar__search-input:focus {
+    width: 9.5rem !important;
+  }
 }
 
 /* ── Docs Content Readability ── */
@@ -373,8 +489,7 @@ html[data-theme='dark'] {
 }
 
 @media (max-width: 768px) {
-  .container,
-  .main-wrapper {
+  .container {
     padding-left: 1rem;
     padding-right: 1rem;
   }
@@ -394,7 +509,6 @@ html[data-theme='dark'] {
     gap: 0.6rem;
   }
 
-  .navbar__toggle,
   .menu__link,
   .pagination-nav__link {
     min-height: 44px;

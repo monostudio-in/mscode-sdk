@@ -187,8 +187,9 @@ function HomepageHeader() {
   );
 }
 
-// ─── IDE Mockup ─────────────────────────────────────────────────────────────
+// ─── Mono Studio PNG Visual Showcase + IDE Mockup ───────────────────────────
 function IDEMockup() {
+  const showcaseUrl = useBaseUrl('/img/mono-studio-showcase.png');
   const [activeLine, setActiveLine] = useState(0);
   const codeLines = [
     { no: '1', content: <span className="c-cm">// Mono Studio Extension API (@mscode/api)</span> },
@@ -212,6 +213,14 @@ function IDEMockup() {
   return (
     <Reveal delay={0.15} direction="up">
       <div className="ms-mockup-section">
+        <div className="ms-visual-banner">
+          <img
+            src={showcaseUrl}
+            alt="Mono Studio obsidian architecture and extension workspace"
+            className="ms-visual-banner-img"
+            loading="lazy"
+          />
+        </div>
         <div className="ms-mockup-frame">
           <div className="ms-titlebar">
             <div className="ms-titlebar-dots">
