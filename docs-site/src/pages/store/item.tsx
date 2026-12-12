@@ -6,7 +6,10 @@ import { supabase, isSupabaseConfigured } from '@site/src/hooks/useAuth';
 import { DS, GLOBAL_CSS } from '@site/src/components/publisher/_ds';
 import { ExtensionPreviewPane, type ExtensionVersionSummary } from '@site/src/components/publisher/ExtensionPreviewPane';
 import { StoreReviewsSection } from '@site/src/components/store/StoreReviewsSection';
-import { resolveNlsString } from '@site/src/utils/nlsResolver';
+import {
+  resolveExtensionDisplayDescription,
+  resolveExtensionDisplayName,
+} from '@site/src/utils/nlsResolver';
 
 interface ExtensionDetailPayload {
   id: string;
@@ -102,12 +105,12 @@ export default function StoreItemPage() {
 
   const resolvedTitle = useMemo(() => {
     if (!item) return 'Extension Details';
-    return resolveNlsString(item.name, item.manifest_nls, locale, item.id) || item.id;
+    return resolveExtensionDisplayName(item.name, item.manifest?.name, item.manifest_nls, locale, item.id) || item.id;
   }, [item, locale]);
 
   const resolvedDesc = useMemo(() => {
     if (!item) return '';
-    return resolveNlsString(item.short_description, item.manifest_nls, locale, item.id);
+    return resolveExtensionDisplayDescription(item.short_description, item.manifest?.description, item.manifest_nls, locale, item.id);
   }, [item, locale]);
 
   const version = item?.version || item?.latest_version || '1.0.0';
@@ -162,7 +165,7 @@ export default function StoreItemPage() {
                 textAlign: 'center',
               }}
             >
-              <h1 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: '#fff' }}>
+              <h1 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: DS.textStrong }}>
                 {extId ? 'Extension not found' : 'No extension selected'}
               </h1>
               <p style={{ margin: '0 0 22px', color: DS.textMuted, fontSize: '14px' }}>
@@ -179,11 +182,13 @@ export default function StoreItemPage() {
               data={{
                 id: item.id,
                 name: item.name,
+                manifestRawName: typeof item.manifest?.name === 'string' ? item.manifest.name : undefined,
                 publisher: item.publisher,
                 publisherDisplayName: item.publisher_display || item.publisher,
                 version,
                 category: item.category,
                 description: item.short_description,
+                manifestRawDescription: typeof item.manifest?.description === 'string' ? item.manifest.description : undefined,
                 downloads: item.downloads_total ?? 0,
                 rating: liveRating ? liveRating.avg : item.rating_avg ?? 0,
                 ratingCount: liveRating ? liveRating.count : item.rating_count ?? 0,

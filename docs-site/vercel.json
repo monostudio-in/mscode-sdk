@@ -13,16 +13,44 @@
   },
   "rewrites": [
     {
+      "source": "/api/publish/init",
+      "destination": "/api/publish?route=init"
+    },
+    {
+      "source": "/api/publish/finalize",
+      "destination": "/api/publish?route=finalize"
+    },
+    {
+      "source": "/api/publish/status",
+      "destination": "/api/publish?route=status"
+    },
+    {
+      "source": "/api/publish/status/:uploadId",
+      "destination": "/api/publish?route=status&uploadId=:uploadId"
+    },
+    {
+      "source": "/api/upload",
+      "destination": "/api/publish?route=legacy-upload"
+    },
+    {
+      "source": "/api/tokens",
+      "destination": "/api/manage?route=tokens"
+    },
+    {
+      "source": "/api/extensions/lifecycle",
+      "destination": "/api/manage?route=lifecycle"
+    },
+    {
+      "source": "/api/admin/moderate",
+      "destination": "/api/manage?route=moderate"
+    },
+    {
       "source": "/api/download/:id/:version",
       "destination": "/api/download?id=:id&version=:version"
     },
     {
       "source": "/api/versions/:id/:version",
       "destination": "/api/versions?id=:id&version=:version"
-    },
-    {
-      "source": "/api/publish/status/:uploadId",
-      "destination": "/api/publish/status?uploadId=:uploadId"
     }
   ],
   "crons": [

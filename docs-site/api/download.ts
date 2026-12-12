@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   applyCors,
@@ -99,13 +100,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Record daily deduplicated download event on GET (skip HEAD probes)
   if (req.method === 'GET') {
     const deviceHash = computeDeviceDownloadHash(deviceId, ip);
-    await sb
-      .rpc('record_download_event', {
+    try {
+      await sb.rpc('record_download_event', {
         p_ext_id: verRow.ext_id,
         p_version: verRow.version,
         p_device_hash: deviceHash,
-      })
-      .catch(() => {});
+      });
+    } catch {
+      // Best-effort download counter; never block package download
+    }
   }
 
   if (verRow.sha256) res.setHeader('X-Mono-Sha256', verRow.sha256);
@@ -146,8 +149,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const nodeStream = Readable.fromWeb(upstream.body as any);
-    nodeStream.pipe(res);
+    await pipeline(nodeStream, res);
   } catch (err: any) {
-    return res.status(502).json({ error: `Streaming download failed: ${err?.message || 'upstream error'}` });
+    if (!res.headersSent) {
+      return res.status(502).json({ error: `Streaming download failed: ${err?.message || 'upstream error'}` });
+    }
+    res.end();
   }
 }

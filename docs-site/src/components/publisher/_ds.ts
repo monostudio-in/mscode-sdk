@@ -3,33 +3,43 @@
 
 export const DS = {
   // Surface
-  bg:        '#07070e',
-  surface:   '#0d0d18',
-  surface2:  '#12121f',
-  surface3:  '#18182a',
+  bg:           'var(--ds-bg)',
+  surface:      'var(--ds-surface)',
+  surface2:     'var(--ds-surface2)',
+  surface3:     'var(--ds-surface3)',
 
   // Borders
-  border:    '#1c1c30',
-  borderBright: '#28284a',
-  borderHover: '#3a3a6a',
+  border:       'var(--ds-border)',
+  borderBright: 'var(--ds-border-bright)',
+  borderHover:  'var(--ds-border-hover)',
 
   // Text
-  text:      '#ddddf0',
-  textMuted: '#6868a0',
-  textFaint: '#32325a',
+  textStrong:   'var(--ds-text-strong)',
+  text:         'var(--ds-text)',
+  textMuted:    'var(--ds-text-muted)',
+  textFaint:    'var(--ds-text-faint)',
 
   // Accent (electric violet)
-  accent:    '#7c6dff',
-  accentDim: 'rgba(124, 109, 255, 0.12)',
-  accentGlow:'rgba(124, 109, 255, 0.25)',
+  accent:       'var(--ds-accent)',
+  accentHover:  'var(--ds-accent-hover)',
+  accentDim:    'var(--ds-accent-dim)',
+  accentGlow:   'var(--ds-accent-glow)',
+  accentBorder: 'var(--ds-accent-border)',
 
   // Semantic
-  success:   '#1fd4a8',
-  successDim:'rgba(31, 212, 168, 0.1)',
-  danger:    '#f04560',
-  dangerDim: 'rgba(240, 69, 96, 0.12)',
-  warning:   '#f5a623',
-  warningDim:'rgba(245, 166, 35, 0.1)',
+  success:       'var(--ds-success)',
+  successDim:    'var(--ds-success-dim)',
+  successBorder: 'var(--ds-success-border)',
+  danger:        'var(--ds-danger)',
+  dangerDim:     'var(--ds-danger-dim)',
+  dangerBorder:  'var(--ds-danger-border)',
+  warning:       'var(--ds-warning)',
+  warningDim:    'var(--ds-warning-dim)',
+  warningBorder: 'var(--ds-warning-border)',
+
+  // Publish stage terminal box
+  stageBg:      'var(--ds-stage-bg)',
+  stageBorder:  'var(--ds-stage-border)',
 
   // Typography
   fontMono: `'JetBrains Mono', ui-monospace, monospace`,
@@ -41,9 +51,9 @@ export const DS = {
   radius3: '12px',
 
   // Shadows
-  shadow:  '0 1px 3px rgba(0,0,0,0.5)',
-  shadow2: '0 4px 16px rgba(0,0,0,0.6)',
-  shadowAccent: '0 0 24px rgba(124, 109, 255, 0.2)',
+  shadow:       'var(--ds-shadow)',
+  shadow2:      'var(--ds-shadow2)',
+  shadowAccent: 'var(--ds-shadow-accent)',
 };
 
 // ─── Global style injection (call once in page-level component) ───────────────
@@ -51,15 +61,81 @@ export const GLOBAL_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
   :root {
-    --ds-bg: ${DS.bg};
-    --ds-surface: ${DS.surface};
-    --ds-surface2: ${DS.surface2};
-    --ds-border: ${DS.border};
-    --ds-accent: ${DS.accent};
-    --ds-text: ${DS.text};
-    --ds-text-muted: ${DS.textMuted};
-    --ds-success: ${DS.success};
-    --ds-danger: ${DS.danger};
+    --ds-bg: #f8fafc;
+    --ds-surface: #ffffff;
+    --ds-surface2: #f1f5f9;
+    --ds-surface3: #e2e8f0;
+
+    --ds-border: #e2e8f0;
+    --ds-border-bright: #cbd5e1;
+    --ds-border-hover: #94a3b8;
+
+    --ds-text-strong: #0f172a;
+    --ds-text: #1e293b;
+    --ds-text-muted: #475569;
+    --ds-text-faint: #64748b;
+
+    --ds-accent: #5b4df5;
+    --ds-accent-hover: #493ae0;
+    --ds-accent-dim: rgba(91, 77, 245, 0.10);
+    --ds-accent-glow: rgba(91, 77, 245, 0.18);
+    --ds-accent-border: rgba(91, 77, 245, 0.32);
+
+    --ds-success: #059669;
+    --ds-success-dim: rgba(5, 150, 105, 0.10);
+    --ds-success-border: rgba(5, 150, 105, 0.30);
+    --ds-danger: #dc2626;
+    --ds-danger-dim: rgba(220, 38, 38, 0.08);
+    --ds-danger-border: rgba(220, 38, 38, 0.30);
+    --ds-warning: #d97706;
+    --ds-warning-dim: rgba(217, 119, 6, 0.10);
+    --ds-warning-border: rgba(217, 119, 6, 0.38);
+
+    --ds-stage-bg: #f1f5f9;
+    --ds-stage-border: #1e293b;
+
+    --ds-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --ds-shadow2: 0 4px 16px rgba(15, 23, 42, 0.10);
+    --ds-shadow-accent: 0 6px 24px rgba(91, 77, 245, 0.14);
+  }
+
+  html[data-theme='dark'] {
+    --ds-bg: #07070e;
+    --ds-surface: #0d0d18;
+    --ds-surface2: #12121f;
+    --ds-surface3: #18182a;
+
+    --ds-border: #1c1c30;
+    --ds-border-bright: #28284a;
+    --ds-border-hover: #3a3a6a;
+
+    --ds-text-strong: #ffffff;
+    --ds-text: #ddddf0;
+    --ds-text-muted: #8b8bb8;
+    --ds-text-faint: #52527a;
+
+    --ds-accent: #7c6dff;
+    --ds-accent-hover: #8f82ff;
+    --ds-accent-dim: rgba(124, 109, 255, 0.12);
+    --ds-accent-glow: rgba(124, 109, 255, 0.25);
+    --ds-accent-border: rgba(124, 109, 255, 0.38);
+
+    --ds-success: #1fd4a8;
+    --ds-success-dim: rgba(31, 212, 168, 0.10);
+    --ds-success-border: rgba(31, 212, 168, 0.30);
+    --ds-danger: #f04560;
+    --ds-danger-dim: rgba(240, 69, 96, 0.12);
+    --ds-danger-border: rgba(240, 69, 96, 0.35);
+    --ds-warning: #f5a623;
+    --ds-warning-dim: rgba(245, 166, 35, 0.10);
+    --ds-warning-border: rgba(245, 166, 35, 0.42);
+
+    --ds-stage-bg: #0a0b12;
+    --ds-stage-border: #252a38;
+
+    --ds-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --ds-shadow2: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --ds-shadow-accent: 0 0 24px rgba(124, 109, 255, 0.2);
   }
 
   .ds-page {
@@ -111,7 +187,7 @@ export const GLOBAL_CSS = `
   }
 
   .ds-btn-primary:hover {
-    background: #8f82ff;
+    background: ${DS.accentHover};
     color: #fff;
     text-decoration: none;
   }
@@ -132,7 +208,7 @@ export const GLOBAL_CSS = `
   .ds-btn-danger {
     background: ${DS.dangerDim};
     color: ${DS.danger};
-    border-color: ${DS.danger}40;
+    border-color: ${DS.dangerBorder};
   }
 
   .ds-btn-danger:hover {
@@ -188,13 +264,13 @@ export const GLOBAL_CSS = `
   .ds-tag-accent {
     background: ${DS.accentDim};
     color: ${DS.accent};
-    border-color: ${DS.accent}30;
+    border-color: ${DS.accentBorder};
   }
 
   .ds-tag-success {
     background: ${DS.successDim};
     color: ${DS.success};
-    border-color: ${DS.success}30;
+    border-color: ${DS.successBorder};
   }
 
   .ds-dot {
@@ -223,6 +299,11 @@ export const GLOBAL_CSS = `
     50% { opacity: 0.4; }
   }
 
+  @keyframes ds-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
   @keyframes ds-fade-in {
     from { opacity: 0; transform: translateY(8px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -239,6 +320,13 @@ export const GLOBAL_CSS = `
 
   .ds-slide-in {
     animation: ds-slide-in 0.25s ease forwards;
+  }
+
+  .ds-type-cursor {
+    display: inline-block;
+    margin-left: 2px;
+    animation: ds-blink 0.9s steps(1, end) infinite;
+    user-select: none;
   }
 
   /* ── SaaS Publisher Console Layout & Responsive Grids ── */
@@ -291,8 +379,8 @@ export const GLOBAL_CSS = `
 
   .ms-pub-nav-btn.is-active {
     background: ${DS.accentDim};
-    color: #fff;
-    border-color: ${DS.accent}40;
+    color: ${DS.textStrong};
+    border-color: ${DS.accentBorder};
   }
 
   .ms-pub-main {
@@ -325,7 +413,7 @@ export const GLOBAL_CSS = `
   .ms-md-body h2,
   .ms-md-body h3,
   .ms-md-body h4 {
-    color: #fff;
+    color: ${DS.textStrong};
     margin-top: 1.25em;
     margin-bottom: 0.5em;
     line-height: 1.3;

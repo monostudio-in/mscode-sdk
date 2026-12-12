@@ -62,6 +62,12 @@ html[data-theme='dark'] {
   --ms-doc-danger: #f87171;
 }
 
+/* ── Main Content Wrapper Padding ── */
+#__docusaurus_skipToContent_fallback {
+  padding: 16px;
+  box-sizing: border-box;
+}
+
 /* ── Navbar & Mobile Sidebar Drawer ── */
 .navbar {
   border-bottom: 1px solid var(--ms-doc-border);

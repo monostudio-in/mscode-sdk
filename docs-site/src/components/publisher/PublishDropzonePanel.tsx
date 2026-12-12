@@ -71,6 +71,38 @@ type PublishStage =
   | 'pending_review'
   | 'failed';
 
+interface QueuedStageItem {
+  stage: PublishStage;
+  detail: string;
+  onAfterTyped?: () => void;
+}
+
+function getTypingDelayMs(text: string, nextIndex: number): number {
+  const prevChar = nextIndex > 0 ? text[nextIndex - 1] : '';
+  const curChar = text[nextIndex] || '';
+  const hash = (nextIndex * 37 + prevChar.charCodeAt(0) * 13) % 19;
+
+  if (prevChar === '—' || prevChar === ':' || prevChar === ';') {
+    return 190 + hash * 4;
+  }
+  if (prevChar === ',' || (prevChar === '.' && curChar !== '.')) {
+    return 150 + hash * 4;
+  }
+  if (prevChar === '.' && curChar === '.') {
+    return 135;
+  }
+  if (prevChar === ' ' && (nextIndex + hash) % 5 === 0) {
+    return 120 + hash * 4;
+  }
+  if (prevChar === ' ') {
+    return 48 + hash * 2;
+  }
+  if (nextIndex > 8 && (nextIndex + hash) % 11 === 0) {
+    return 105 + hash * 3;
+  }
+  return 26 + hash;
+}
+
 export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   publisherHandle,
   publisherDisplayName,
@@ -81,6 +113,12 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollTimerRef = useRef<number | null>(null);
+  const typeTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef<boolean>(true);
+  const stageQueueRef = useRef<QueuedStageItem[]>([]);
+  const activeStageRef = useRef<QueuedStageItem | null>(null);
+  const lastEnqueuedKeyRef = useRef<string>('');
+  const isWaitingAtEndRef = useRef<boolean>(false);
 
   const [mode, setMode] = useState<'new' | 'update'>(initialUpdateTargetId ? 'update' : 'new');
   const [targetId, setTargetId] = useState<string>(initialUpdateTargetId || (existingExtensions[0]?.id ?? ''));
@@ -92,7 +130,10 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   const [categoryOverride, setCategoryOverride] = useState<string>('Other');
   const [changelogNotes, setChangelogNotes] = useState<string>('');
   const [stage, setStage] = useState<PublishStage>('idle');
-  const [stageDetail, setStageDetail] = useState<string>('');
+  const [activeStageMsg, setActiveStageMsg] = useState<QueuedStageItem | null>(null);
+  const [typedCount, setTypedCount] = useState<number>(0);
+  const [queueTick, setQueueTick] = useState<number>(0);
+  const [processingElapsedSec, setProcessingElapsedSec] = useState<number | null>(null);
   const [submitFeedback, setSubmitFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
 
   useEffect(() => {
@@ -103,10 +144,108 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   }, [initialUpdateTargetId]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (pollTimerRef.current) window.clearTimeout(pollTimerRef.current);
+      if (typeTimerRef.current) window.clearTimeout(typeTimerRef.current);
     };
   }, []);
+
+  const resetStageQueue = () => {
+    if (pollTimerRef.current) {
+      window.clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    if (typeTimerRef.current) {
+      window.clearTimeout(typeTimerRef.current);
+      typeTimerRef.current = null;
+    }
+    stageQueueRef.current = [];
+    activeStageRef.current = null;
+    lastEnqueuedKeyRef.current = '';
+    isWaitingAtEndRef.current = false;
+    setActiveStageMsg(null);
+    setTypedCount(0);
+    setProcessingElapsedSec(null);
+  };
+
+  const enqueueStage = (nextStage: PublishStage, detail: string, onAfterTyped?: () => void) => {
+    const key = `${nextStage}::${detail}`;
+    if (lastEnqueuedKeyRef.current === key) return;
+    lastEnqueuedKeyRef.current = key;
+
+    const item: QueuedStageItem = { stage: nextStage, detail, onAfterTyped };
+    if (!activeStageRef.current) {
+      activeStageRef.current = item;
+      isWaitingAtEndRef.current = false;
+      setActiveStageMsg(item);
+      setTypedCount(0);
+    } else {
+      stageQueueRef.current.push(item);
+      if (isWaitingAtEndRef.current) {
+        isWaitingAtEndRef.current = false;
+        setQueueTick((t) => t + 1);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!activeStageMsg) return;
+
+    const fullLine = `Stage: ${activeStageMsg.stage.toUpperCase()} — ${activeStageMsg.detail}`;
+
+    if (typedCount < fullLine.length) {
+      isWaitingAtEndRef.current = false;
+      const delay = getTypingDelayMs(fullLine, typedCount);
+      typeTimerRef.current = window.setTimeout(() => {
+        if (!isMountedRef.current) return;
+        setTypedCount((prev) => prev + 1);
+      }, delay);
+      return () => {
+        if (typeTimerRef.current) {
+          window.clearTimeout(typeTimerRef.current);
+          typeTimerRef.current = null;
+        }
+      };
+    }
+
+    if (stageQueueRef.current.length > 0) {
+      isWaitingAtEndRef.current = false;
+      typeTimerRef.current = window.setTimeout(() => {
+        if (!isMountedRef.current) return;
+        const nextItem = stageQueueRef.current.shift() || null;
+        if (nextItem) {
+          activeStageRef.current = nextItem;
+          setActiveStageMsg(nextItem);
+          setTypedCount(0);
+        }
+      }, 480);
+      return () => {
+        if (typeTimerRef.current) {
+          window.clearTimeout(typeTimerRef.current);
+          typeTimerRef.current = null;
+        }
+      };
+    }
+
+    isWaitingAtEndRef.current = true;
+
+    if (activeStageMsg.onAfterTyped) {
+      typeTimerRef.current = window.setTimeout(() => {
+        if (!isMountedRef.current) return;
+        const cb = activeStageMsg.onAfterTyped;
+        activeStageMsg.onAfterTyped = undefined;
+        cb?.();
+      }, 650);
+      return () => {
+        if (typeTimerRef.current) {
+          window.clearTimeout(typeTimerRef.current);
+          typeTimerRef.current = null;
+        }
+      };
+    }
+  }, [activeStageMsg, typedCount, queueTick]);
 
   const selectedExisting = existingExtensions.find((e) => e.id === targetId) || null;
   const submitting = stage === 'initializing' || stage === 'uploading' || stage === 'finalizing' || stage === 'processing';
@@ -122,8 +261,8 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     setParsing(true);
     setParseError(null);
     setSubmitFeedback(null);
+    resetStageQueue();
     setStage('idle');
-    setStageDetail('');
     try {
       const result = await parseMsxtArchive(file);
       setParsed(result);
@@ -146,6 +285,42 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     }
   };
 
+  const matchingExistingForParsed = (() => {
+    if (!parsed) return null;
+    if (mode === 'update' && selectedExisting) return selectedExisting;
+    const candidateRegistryId = parsed.id.startsWith(`${publisherHandle}.`)
+      ? parsed.id
+      : `${publisherHandle}.${parsed.id}`;
+    return existingExtensions.find((e) => e.id === parsed.id || e.id === candidateRegistryId) || null;
+  })();
+
+  const matchingUnfinishedVersion = (() => {
+    if (!parsed || !matchingExistingForParsed) return null;
+    const versions = matchingExistingForParsed.versions || [];
+    const sameVer = versions.find((v) => v.version === parsed.version);
+    if (sameVer && (sameVer.status === 'processing' || sameVer.status === 'failed' || sameVer.status === 'rejected')) {
+      return sameVer;
+    }
+    return null;
+  })();
+
+  const isReplacingHiddenOrUnfinished = Boolean(
+    parsed &&
+      matchingExistingForParsed &&
+      (matchingUnfinishedVersion ||
+        (matchingExistingForParsed.status === 'hidden' && !matchingExistingForParsed.latest_version)),
+  );
+
+  const replacementNotice = (() => {
+    if (!parsed || !matchingExistingForParsed || !isReplacingHiddenOrUnfinished) return null;
+    const prevStatus =
+      matchingUnfinishedVersion?.status ||
+      matchingExistingForParsed.latest?.status ||
+      matchingExistingForParsed.status ||
+      'hidden';
+    return `This extension is currently ${prevStatus} (not live in the Store). Publishing v${parsed.version} will replace the previous unfinished attempt — no version bump is needed.`;
+  })();
+
   const versionMismatchError = (() => {
     if (!parsed) return null;
     if (mode === 'update' && selectedExisting) {
@@ -155,7 +330,10 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
       if (parsed.id !== selectedExisting.id && candidateRegistryId !== selectedExisting.id) {
         return `Manifest ID "${parsed.id}" does not match target extension "${selectedExisting.id}".`;
       }
-      const existingVer = selectedExisting.latest_version;
+      // Only enforce strictly-greater SemVer against an actively published live version.
+      // Hidden / processing / failed / rejected attempts can be replaced with the same version.
+      const isLiveActive = selectedExisting.status === 'active';
+      const existingVer = isLiveActive ? selectedExisting.latest_version : null;
       if (existingVer && semver.valid(parsed.version) && semver.valid(existingVer)) {
         if (!semver.gt(parsed.version, existingVer)) {
           return `New version (${parsed.version}) must be strictly greater than currently published version (${existingVer}).`;
@@ -173,6 +351,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   const pollStatus = async (uploadId: string, registryId: string, attempt = 0) => {
     if (attempt > 60) {
       setStage('failed');
+      enqueueStage('failed', 'Processing is still running in the background. Refresh your Extensions list shortly.');
       setSubmitFeedback({
         type: 'info',
         text: `Processing is still running in the background (uploadId: ${uploadId}). Refresh your Extensions list in a moment.`,
@@ -188,29 +367,34 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
       const st = String(statusJson.status || 'processing');
       if (st === 'published') {
         setStage('published');
-        setStageDetail(`Published ${statusJson.extId}@${statusJson.version} (SHA-256 verified)`);
-        setSubmitFeedback({
-          type: 'ok',
-          text: `${statusJson.extId} v${statusJson.version} is now live on the Mono Studio Extension Store.`,
+        setProcessingElapsedSec(null);
+        enqueueStage('published', `Published ${statusJson.extId}@${statusJson.version} (SHA-256 verified)`, () => {
+          setSubmitFeedback({
+            type: 'ok',
+            text: `${statusJson.extId} v${statusJson.version} is now live on the Mono Studio Extension Store.`,
+          });
+          onPublishedSuccess(statusJson.extId || registryId);
         });
-        onPublishedSuccess(statusJson.extId || registryId);
         return;
       }
 
       if (st === 'pending_review') {
         setStage('pending_review');
-        setStageDetail('Queued for manual review');
-        setSubmitFeedback({
-          type: 'info',
-          text: `${statusJson.extId} v${statusJson.version} passed automated validation and is queued for publisher review.`,
+        setProcessingElapsedSec(null);
+        enqueueStage('pending_review', 'Passed automated validation and queued for manual review.', () => {
+          setSubmitFeedback({
+            type: 'info',
+            text: `${statusJson.extId} v${statusJson.version} passed automated validation and is queued for publisher review.`,
+          });
+          onPublishedSuccess(statusJson.extId || registryId);
         });
-        onPublishedSuccess(statusJson.extId || registryId);
         return;
       }
 
       if (st === 'rejected' || st === 'failed') {
         setStage('failed');
-        setStageDetail(statusJson.rejectionReason || 'Validation rejected');
+        setProcessingElapsedSec(null);
+        enqueueStage('failed', statusJson.rejectionReason || 'Validation rejected.');
         setSubmitFeedback({
           type: 'err',
           text: `Publish ${st}: ${statusJson.rejectionReason || 'The build pipeline rejected this package.'}`,
@@ -219,13 +403,17 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
       }
 
       setStage('processing');
-      setStageDetail(`Validating package, computing SHA-256, optimizing icons, and creating GitHub Release... (${attempt * 3}s)`);
+      setProcessingElapsedSec(attempt * 3);
+      enqueueStage('processing', 'Validating package, computing SHA-256, optimizing icons, and publishing verified package...');
       pollTimerRef.current = window.setTimeout(() => pollStatus(uploadId, registryId, attempt + 1), 3000);
     } catch (err: any) {
       setStage('failed');
+      setProcessingElapsedSec(null);
+      const errText = err?.message || 'Lost connection while polling publish status.';
+      enqueueStage('failed', errText);
       setSubmitFeedback({
         type: 'err',
-        text: err?.message || 'Lost connection while polling publish status.',
+        text: errText,
       });
     }
   };
@@ -234,8 +422,9 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
     if (!parsed || allErrors.length > 0 || !isSupabaseConfigured || submitting) return;
 
     setSubmitFeedback(null);
+    resetStageQueue();
     setStage('initializing');
-    setStageDetail('Reserving version and requesting signed upload URL...');
+    enqueueStage('initializing', 'Reserving version and requesting signed upload URL...');
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -266,9 +455,16 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         throw new Error(initJson?.error || `Failed to initialize publish (${initRes.status}).`);
       }
 
-      // Step 2: Direct PUT of .msxt archive to Supabase signed incoming/ URL
+      if (initJson.replacedPrevious && initJson.notice) {
+        setSubmitFeedback({
+          type: 'info',
+          text: initJson.notice,
+        });
+      }
+
+      // Step 2: Direct PUT of .msxt archive to signed incoming storage URL
       setStage('uploading');
-      setStageDetail(`Uploading ${parsed.sizeFormatted} directly to isolated incoming storage...`);
+      enqueueStage('uploading', `Uploading ${parsed.sizeFormatted} directly to isolated incoming storage...`);
       const putRes = await fetch(initJson.uploadUrl, {
         method: 'PUT',
         headers: {
@@ -281,9 +477,9 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         throw new Error(`Direct package upload failed (${putRes.status}).`);
       }
 
-      // Step 3: POST /api/publish/finalize -> dispatches GitHub Actions worker
+      // Step 3: POST /api/publish/finalize -> dispatches automated verification worker
       setStage('finalizing');
-      setStageDetail('Dispatching automated validation & release pipeline...');
+      enqueueStage('finalizing', 'Dispatching automated validation & release pipeline...');
       const finRes = await fetch('/api/publish/finalize', {
         method: 'POST',
         headers: {
@@ -299,16 +495,19 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
 
       // Step 4: Poll /api/publish/status until terminal state
       setStage('processing');
-      setStageDetail('Build worker running: zip safety scan, secret scan, icon WebP conversion, release creation...');
+      enqueueStage('processing', 'Build worker running: zip safety scan, secret scan, icon optimization, and package verification...');
       pollTimerRef.current = window.setTimeout(
         () => pollStatus(initJson.uploadId, initJson.registryId, 1),
         2500,
       );
     } catch (err: any) {
       setStage('failed');
+      setProcessingElapsedSec(null);
+      const errText = err?.message || 'Publish failed. Please check your manifest and try again.';
+      enqueueStage('failed', errText);
       setSubmitFeedback({
         type: 'err',
-        text: err?.message || 'Publish failed. Please check your manifest and try again.',
+        text: errText,
       });
     }
   };
@@ -335,7 +534,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           }}
         >
           <div>
-            <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700, color: '#fff' }}>
+            <h2 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700, color: DS.textStrong }}>
               {mode === 'update' ? 'Push Extension Update' : 'Publish New Extension'}
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
@@ -461,12 +660,12 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             </svg>
           </div>
           {parsing ? (
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textStrong }}>
               Inspecting archive contents and resolving NLS strings...
             </div>
           ) : parsed ? (
             <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: DS.textStrong, marginBottom: '4px' }}>
                 {parsed.fileName}
               </div>
               <div style={{ fontSize: '12px', fontFamily: DS.fontMono, color: DS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
@@ -475,7 +674,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             </div>
           ) : (
             <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#fff', marginBottom: '6px' }}>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: DS.textStrong, marginBottom: '6px' }}>
                 Drag &amp; drop your <code>.msxt</code> package here, or click to select
               </div>
               <div style={{ fontSize: '13px', color: DS.textMuted }}>
@@ -516,7 +715,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#fff' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: DS.textStrong }}>
               Preflight Verification &amp; Release Options
             </h3>
             <span
@@ -529,6 +728,22 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
               {allErrors.length === 0 ? 'Ready to publish' : `${allErrors.length} blocking issue(s)`}
             </span>
           </div>
+
+          {replacementNotice && allErrors.length === 0 && (
+            <div
+              style={{
+                padding: '12px 16px',
+                background: DS.accentDim,
+                border: `1px solid ${DS.accentBorder}`,
+                borderRadius: DS.radius2,
+                color: DS.text,
+                fontSize: '13px',
+                lineHeight: 1.5,
+              }}
+            >
+              <strong style={{ color: DS.accent }}>Replacing unfinished upload:</strong> {replacementNotice}
+            </div>
+          )}
 
           {allErrors.length > 0 && (
             <div
@@ -555,7 +770,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
               style={{
                 padding: '12px 16px',
                 background: DS.warningDim,
-                border: `1px solid ${DS.warning}60`,
+                border: `1px solid ${DS.warningBorder}`,
                 borderRadius: DS.radius2,
                 color: DS.warning,
                 fontSize: '12px',
@@ -603,21 +818,63 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
             </div>
           </div>
 
-          {stage !== 'idle' && (
-            <div
-              style={{
-                padding: '12px 16px',
-                background: DS.bg,
-                border: `1px solid ${stage === 'failed' ? DS.danger : stage === 'published' ? DS.success : DS.accent}`,
-                borderRadius: DS.radius2,
-                fontSize: '12px',
-                fontFamily: DS.fontMono,
-                color: stage === 'failed' ? DS.danger : stage === 'published' ? DS.success : DS.text,
-              }}
-            >
-              Stage: <strong>{stage.toUpperCase()}</strong> — {stageDetail}
-            </div>
-          )}
+          {stage !== 'idle' && activeStageMsg && (() => {
+            const prefix = 'Stage: ';
+            const stageLabel = activeStageMsg.stage.toUpperCase();
+            const fullLine = `${prefix}${stageLabel} — ${activeStageMsg.detail}`;
+            const visiblePrefix = fullLine.slice(0, Math.min(typedCount, prefix.length));
+            const visibleStage = fullLine.slice(prefix.length, Math.min(typedCount, prefix.length + stageLabel.length));
+            const visibleRest = fullLine.slice(prefix.length + stageLabel.length, typedCount);
+            const isTypingLine = typedCount < fullLine.length;
+            const showCursor = isTypingLine || submitting;
+            const displayedStage = activeStageMsg.stage;
+
+            return (
+              <div
+                aria-live="polite"
+                style={{
+                  padding: '12px 16px',
+                  minHeight: '44px',
+                  background: DS.stageBg,
+                  border: `1px solid ${DS.stageBorder}`,
+                  borderRadius: '2px',
+                  fontSize: '12px',
+                  lineHeight: 1.55,
+                  fontFamily: DS.fontMono,
+                  color:
+                    displayedStage === 'failed'
+                      ? DS.danger
+                      : displayedStage === 'published'
+                        ? DS.success
+                        : DS.text,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ minWidth: 0, wordBreak: 'break-word' }}>
+                  <span>{visiblePrefix}</span>
+                  {visibleStage && (
+                    <strong style={{ color: displayedStage === 'failed' ? DS.danger : displayedStage === 'published' ? DS.success : DS.textStrong }}>
+                      {visibleStage}
+                    </strong>
+                  )}
+                  <span>{visibleRest}</span>
+                  {showCursor && (
+                    <span aria-hidden="true" className="ds-type-cursor">
+                      ▍
+                    </span>
+                  )}
+                </div>
+                {displayedStage === 'processing' && !isTypingLine && processingElapsedSec !== null && (
+                  <span style={{ color: DS.textMuted, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                    {processingElapsedSec}s
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', paddingTop: '6px' }}>
             <div style={{ fontSize: '12px', color: DS.textMuted }}>
@@ -653,9 +910,11 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
               >
                 {submitting
                   ? 'Publishing...'
-                  : mode === 'update'
-                    ? `Publish Update v${parsed.version}`
-                    : `Publish ${parsed.name} v${parsed.version}`}
+                  : isReplacingHiddenOrUnfinished
+                    ? `Replace & Publish v${parsed.version}`
+                    : mode === 'update'
+                      ? `Publish Update v${parsed.version}`
+                      : `Publish ${parsed.name} v${parsed.version}`}
               </button>
             </div>
           </div>

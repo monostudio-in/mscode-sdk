@@ -3,7 +3,10 @@ import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import { supabase, isSupabaseConfigured } from '@site/src/hooks/useAuth';
 import { DS, GLOBAL_CSS } from '@site/src/components/publisher/_ds';
-import { resolveNlsString } from '@site/src/utils/nlsResolver';
+import {
+  resolveExtensionDisplayDescription,
+  resolveExtensionDisplayName,
+} from '@site/src/utils/nlsResolver';
 
 const Icons = {
   Search: (
@@ -118,14 +121,33 @@ export default function ExtensionStore() {
 
       try {
         const { data, error } = await supabase.rpc('list_marketplace_extensions', {
-          p_query: null,
+          p_limit: 100,
+          p_cursor_downloads: null,
+          p_cursor_id: null,
           p_category: null,
+          p_query: null,
           p_sort: 'popular',
-          p_limit: 200,
-          p_offset: 0,
         });
 
-        if (error) throw error;
+        if (error) {
+          // Graceful fallback if the RPC is unavailable in schema cache
+          const msg = String(error.message || '');
+          if (msg.includes('schema cache') || msg.includes('list_marketplace_extensions')) {
+            const { data: fallbackRows, error: fbErr } = await supabase
+              .from('extensions')
+              .select('id, name, publisher, latest_version, category, short_description, downloads_total, rating_avg, rating_count, icon_url, is_verified, updated_at')
+              .eq('status', 'active')
+              .not('latest_version', 'is', null)
+              .order('downloads_total', { ascending: false })
+              .limit(100);
+            if (fbErr) throw fbErr;
+            if (active) {
+              setExtensions(Array.isArray(fallbackRows) ? (fallbackRows as StoreExtensionRow[]) : []);
+            }
+            return;
+          }
+          throw error;
+        }
         if (active) {
           setExtensions(Array.isArray(data) ? (data as StoreExtensionRow[]) : []);
         }
@@ -144,8 +166,8 @@ export default function ExtensionStore() {
   const processedData = useMemo(() => {
     const hydrated = extensions.map((ext) => ({
       ...ext,
-      resolvedName: resolveNlsString(ext.name, ext.manifest_nls, locale, ext.id) || ext.id,
-      resolvedDesc: resolveNlsString(ext.short_description, ext.manifest_nls, locale, ext.id),
+      resolvedName: resolveExtensionDisplayName(ext.name, undefined, ext.manifest_nls, locale, ext.id) || ext.id,
+      resolvedDesc: resolveExtensionDisplayDescription(ext.short_description, undefined, ext.manifest_nls, locale, ext.id),
     }));
 
     let result = hydrated;
@@ -193,7 +215,7 @@ export default function ExtensionStore() {
                 <div style={{ fontFamily: DS.fontMono, fontSize: '12px', color: DS.accent, marginBottom: '8px' }}>
                   Mono Studio Extension Registry
                 </div>
-                <h1 style={{ fontSize: '36px', fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', margin: '0 0 10px', lineHeight: 1.12 }}>
+                <h1 style={{ fontSize: '36px', fontWeight: 800, color: DS.textStrong, letterSpacing: '-0.03em', margin: '0 0 10px', lineHeight: 1.12 }}>
                   Extend your workspace.
                 </h1>
                 <p style={{ fontSize: '15px', color: DS.textMuted, margin: 0, lineHeight: 1.6 }}>
@@ -236,7 +258,7 @@ export default function ExtensionStore() {
                       background: 'transparent',
                       border: 'none',
                       borderBottom: isActive ? `2px solid ${DS.accent}` : '2px solid transparent',
-                      color: isActive ? '#fff' : DS.textMuted,
+                      color: isActive ? DS.textStrong : DS.textMuted,
                       fontSize: '13px',
                       fontWeight: isActive ? 600 : 500,
                       cursor: 'pointer',
@@ -289,7 +311,7 @@ export default function ExtensionStore() {
             </div>
           ) : processedData.length === 0 && !fetchError ? (
             <div style={{ textAlign: 'center', padding: '72px 20px', border: `1px dashed ${DS.border}`, borderRadius: DS.radius3, background: DS.surface }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: '18px', color: '#fff' }}>No extensions found</h3>
+              <h3 style={{ margin: '0 0 8px', fontSize: '18px', color: DS.textStrong }}>No extensions found</h3>
               <p style={{ color: DS.textMuted, margin: 0, fontSize: '14px' }}>
                 {extensions.length === 0
                   ? 'No extensions have been published to the registry yet.'
@@ -319,7 +341,7 @@ export default function ExtensionStore() {
                     <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', marginBottom: '12px' }}>
                       <ExtensionIcon src={ext.icon_url} name={ext.resolvedName} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: 700, color: DS.textStrong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {ext.resolvedName}
                         </h3>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: DS.textMuted }}>

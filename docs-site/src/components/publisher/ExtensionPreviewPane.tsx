@@ -1,7 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { DS } from './_ds';
-import { resolveNlsDeep, resolveNlsString } from '@site/src/utils/nlsResolver';
+import {
+  resolveExtensionDisplayDescription,
+  resolveExtensionDisplayName,
+  resolveNlsDeep,
+  resolveNlsString,
+} from '@site/src/utils/nlsResolver';
 
 export interface ExtensionVersionSummary {
   version: string;
@@ -10,6 +15,7 @@ export interface ExtensionVersionSummary {
   size_bytes?: number | null;
   min_app_version?: string | null;
   yanked_reason?: string | null;
+  rejection_reason?: string | null;
   published_at?: string | null;
   release_tag?: string | null;
 }
@@ -17,11 +23,13 @@ export interface ExtensionVersionSummary {
 export interface ExtensionPreviewData {
   id: string;
   name: string;
+  manifestRawName?: string;
   publisher: string;
   publisherDisplayName?: string;
   version: string;
   category?: string;
   description?: string;
+  manifestRawDescription?: string;
   downloads?: number;
   rating?: number;
   ratingCount?: number;
@@ -81,12 +89,12 @@ export const ExtensionPreviewPane: React.FC<{
   const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
 
   const resolvedName = useMemo(
-    () => resolveNlsString(data.name, data.manifestNls, locale, data.id) || data.id,
-    [data.name, data.manifestNls, locale, data.id],
+    () => resolveExtensionDisplayName(data.name, data.manifestRawName, data.manifestNls, locale, data.id) || data.id,
+    [data.name, data.manifestRawName, data.manifestNls, locale, data.id],
   );
   const resolvedDescription = useMemo(
-    () => resolveNlsString(data.description, data.manifestNls, locale, data.id),
-    [data.description, data.manifestNls, locale, data.id],
+    () => resolveExtensionDisplayDescription(data.description, data.manifestRawDescription, data.manifestNls, locale, data.id),
+    [data.description, data.manifestRawDescription, data.manifestNls, locale, data.id],
   );
   const contributes = useMemo(
     () => resolveNlsDeep(data.contributes || {}, data.manifestNls, locale, data.id),
@@ -201,7 +209,7 @@ export const ExtensionPreviewPane: React.FC<{
 
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '4px' }}>
-              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#fff', lineHeight: 1.25 }}>
+              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: DS.textStrong, lineHeight: 1.25 }}>
                 {resolvedName}
               </h2>
               {data.isVerified && (
@@ -272,7 +280,7 @@ export const ExtensionPreviewPane: React.FC<{
                   marginTop: '10px',
                   padding: '8px 12px',
                   borderRadius: DS.radius,
-                  border: `1px solid ${DS.warning}60`,
+                  border: `1px solid ${DS.warningBorder}`,
                   background: DS.warningDim,
                   color: DS.warning,
                   fontSize: '12px',
@@ -318,7 +326,7 @@ export const ExtensionPreviewPane: React.FC<{
                 background: 'transparent',
                 border: 'none',
                 borderBottom: isActive ? `2px solid ${DS.accent}` : '2px solid transparent',
-                color: isActive ? '#fff' : tab.muted ? DS.textFaint : DS.textMuted,
+                color: isActive ? DS.textStrong : tab.muted ? DS.textFaint : DS.textMuted,
                 padding: '13px 16px',
                 fontSize: '13px',
                 fontWeight: isActive ? 600 : 500,
@@ -426,7 +434,7 @@ export const ExtensionPreviewPane: React.FC<{
 
               {languages.length > 0 && (
                 <section>
-                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
+                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: DS.textStrong }}>
                     Languages ({languages.length})
                   </h4>
                   <div style={{ border: `1px solid ${DS.border}`, borderRadius: DS.radius2, overflow: 'hidden' }}>
@@ -442,7 +450,7 @@ export const ExtensionPreviewPane: React.FC<{
                           borderTop: i > 0 ? `1px solid ${DS.border}` : 'none',
                         }}
                       >
-                        <span style={{ fontFamily: DS.fontMono, color: '#fff', fontWeight: 600 }}>{lang.id}</span>
+                        <span style={{ fontFamily: DS.fontMono, color: DS.textStrong, fontWeight: 600 }}>{lang.id}</span>
                         <span style={{ fontFamily: DS.fontMono, color: DS.textMuted }}>
                           {Array.isArray(lang.extensions) ? lang.extensions.join(', ') : ''}
                         </span>
@@ -454,7 +462,7 @@ export const ExtensionPreviewPane: React.FC<{
 
               {commands.length > 0 && (
                 <section>
-                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
+                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: DS.textStrong }}>
                     Commands ({commands.length})
                   </h4>
                   <div style={{ border: `1px solid ${DS.border}`, borderRadius: DS.radius2, overflow: 'hidden' }}>
@@ -484,7 +492,7 @@ export const ExtensionPreviewPane: React.FC<{
 
               {configEntries.length > 0 && (
                 <section>
-                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
+                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: DS.textStrong }}>
                     Configuration Settings ({configEntries.length})
                   </h4>
                   <div style={{ border: `1px solid ${DS.border}`, borderRadius: DS.radius2, overflow: 'hidden' }}>
@@ -505,7 +513,7 @@ export const ExtensionPreviewPane: React.FC<{
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
-                            <span style={{ fontFamily: DS.fontMono, color: '#fff', fontWeight: 600 }}>{key}</span>
+                            <span style={{ fontFamily: DS.fontMono, color: DS.textStrong, fontWeight: 600 }}>{key}</span>
                             <span style={{ fontFamily: DS.fontMono, color: DS.textMuted }}>{schema?.type || 'any'}</span>
                           </div>
                           {desc && <div style={{ color: DS.textMuted, lineHeight: 1.5 }}>{desc}</div>}
@@ -518,7 +526,7 @@ export const ExtensionPreviewPane: React.FC<{
 
               {(themes.length > 0 || iconThemes.length > 0 || productIconThemes.length > 0 || snippets.length > 0 || keybindings.length > 0) && (
                 <section>
-                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
+                  <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700, color: DS.textStrong }}>
                     Themes, Snippets & Keybindings
                   </h4>
                   <div style={{ border: `1px solid ${DS.border}`, borderRadius: DS.radius2, padding: '12px 14px', fontSize: '12px', color: DS.textMuted, display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -557,7 +565,7 @@ export const ExtensionPreviewPane: React.FC<{
               <dd style={{ margin: 0, fontFamily: DS.fontMono, color: DS.text, wordBreak: 'break-all' }}>{data.id}</dd>
 
               <dt style={{ color: DS.textMuted }}>Version</dt>
-              <dd style={{ margin: 0, fontFamily: DS.fontMono, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{data.version}</dd>
+              <dd style={{ margin: 0, fontFamily: DS.fontMono, color: DS.textStrong, fontVariantNumeric: 'tabular-nums' }}>{data.version}</dd>
 
               <dt style={{ color: DS.textMuted }}>Category</dt>
               <dd style={{ margin: 0, color: DS.text }}>{data.category || 'Other'}</dd>

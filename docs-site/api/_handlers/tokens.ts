@@ -9,15 +9,15 @@ import {
   hashIpWithDailySalt,
   sha256Hex,
   writeAuditLog,
-} from './_lib/server';
+} from '../_lib/server';
 
 const ALLOWED_SCOPES = new Set(['publish', 'read']);
 
 /**
- * /api/tokens — Server-side Publisher PAT management (JWT session required).
+ * /api/tokens (routed via api/manage.ts) — Server-side Publisher PAT management (JWT session required).
  * Raw tokens are generated strictly on the server, returned ONCE, and stored only as SHA-256 hashes.
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handleTokens(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
 
   const auth = await authenticateRequest(req);
@@ -25,7 +25,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(auth.status).json({ error: auth.error });
   }
   const { actor } = auth;
-  // Require interactive browser JWT session for minting/revoking tokens
   if (actor.authMethod !== 'jwt') {
     return res.status(403).json({ error: 'Publisher tokens must be managed from a signed-in browser session.' });
   }
@@ -95,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await writeAuditLog(actor.userId, 'token.created', inserted.id, { name, scopes, expiresAt }, ipHash);
 
     return res.status(201).json({
-      token: rawToken, // Shown ONCE — never stored in plaintext
+      token: rawToken,
       record: inserted,
     });
   }

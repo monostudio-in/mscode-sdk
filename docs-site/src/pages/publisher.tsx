@@ -108,7 +108,7 @@ export default function PublisherDashboard() {
       if (ids.length > 0) {
         const { data: verRows } = await supabase
           .from('extension_versions')
-          .select('ext_id, version, status, sha256, size_bytes, min_app_version, yanked_reason, readme, changelog, license, manifest, manifest_nls, published_at, release_tag, created_at')
+          .select('ext_id, version, status, sha256, size_bytes, min_app_version, yanked_reason, rejection_reason, readme, changelog, license, manifest, manifest_nls, published_at, release_tag, created_at')
           .in('ext_id', ids)
           .order('created_at', { ascending: false });
 
@@ -139,6 +139,7 @@ export default function PublisherDashboard() {
             size_bytes: v.size_bytes,
             min_app_version: v.min_app_version,
             yanked_reason: v.yanked_reason,
+            rejection_reason: v.rejection_reason,
             published_at: v.published_at || v.created_at,
             release_tag: v.release_tag,
           })) as ExtensionVersionSummary[],
@@ -159,7 +160,7 @@ export default function PublisherDashboard() {
     }
   }, [user?.id, fetchPublisherExtensions]);
 
-  const callLifecycleApi = async (payload: { action: 'yank' | 'unyank' | 'delete'; extId: string; version?: string; reason?: string }) => {
+  const callLifecycleApi = async (payload: { action: 'yank' | 'unyank' | 'cancel' | 'delete'; extId: string; version?: string; reason?: string }) => {
     const key = `${payload.action}:${payload.extId}:${payload.version || ''}`;
     setBusyAction(key);
     setListError(null);
@@ -184,7 +185,10 @@ export default function PublisherDashboard() {
         setExtensions((prev) => prev.filter((item) => item.id !== payload.extId));
         if (selectedExtId === payload.extId) setSelectedExtId(null);
         setConfirmDeleteId(null);
-        setActionNotice(`Removed "${payload.extId}" from the Store and queued GitHub Release cleanup.`);
+        setActionNotice(`Removed "${payload.extId}" from the Store and queued artifact cleanup.`);
+      } else if (payload.action === 'cancel') {
+        setActionNotice(`Cancelled stuck processing job for ${payload.extId}@${payload.version}. You can now retry publishing.`);
+        await fetchPublisherExtensions();
       } else {
         setYankReason('');
         setActionNotice(
@@ -288,7 +292,7 @@ export default function PublisherDashboard() {
     },
     publish: {
       title: updateTargetId ? 'Push Extension Update' : 'Publish Extension Package',
-      subtitle: 'Upload a .msxt archive through the signed validation & GitHub Release pipeline.',
+      subtitle: 'Upload a .msxt archive through the signed validation & release pipeline.',
     },
     settings: {
       title: 'Publisher Settings & CLI Tokens',
@@ -314,7 +318,7 @@ export default function PublisherDashboard() {
               <div style={{ fontFamily: DS.fontMono, fontSize: '12px', color: DS.accent, marginBottom: '8px' }}>
                 Mono Studio Registry
               </div>
-              <h1 style={{ fontSize: '26px', fontWeight: 800, color: '#fff', marginBottom: '12px' }}>
+              <h1 style={{ fontSize: '26px', fontWeight: 800, color: DS.textStrong, marginBottom: '12px' }}>
                 Publisher Console
               </h1>
               <p style={{ color: DS.textMuted, lineHeight: 1.65, marginBottom: '20px' }}>
@@ -344,7 +348,7 @@ export default function PublisherDashboard() {
               <div style={{ fontFamily: DS.fontMono, fontSize: '12px', color: DS.accent, marginBottom: '8px' }}>
                 Mono Studio Ecosystem
               </div>
-              <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', margin: '0 0 10px' }}>
+              <h1 style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, margin: '0 0 10px' }}>
                 Publisher Console
               </h1>
               <p style={{ color: DS.textMuted, fontSize: '14px', lineHeight: 1.6, margin: '0 0 28px' }}>
@@ -426,7 +430,7 @@ export default function PublisherDashboard() {
                         height: '36px',
                         borderRadius: '50%',
                         background: DS.accentDim,
-                        border: `1px solid ${DS.accent}50`,
+                        border: `1px solid ${DS.accentBorder}`,
                         color: DS.accent,
                         display: 'flex',
                         alignItems: 'center',
@@ -440,7 +444,7 @@ export default function PublisherDashboard() {
                     </div>
                   )}
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: DS.textStrong, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {activeProfile?.display_name || publisherHandle}
                     </div>
                     <div style={{ fontSize: '12px', fontFamily: DS.fontMono, color: DS.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -462,7 +466,7 @@ export default function PublisherDashboard() {
                       {NavIcons.Box}
                       <span>Extensions</span>
                     </span>
-                    <span style={{ fontFamily: DS.fontMono, fontSize: '11px', color: activeTab === 'extensions' ? '#fff' : DS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontFamily: DS.fontMono, fontSize: '11px', color: activeTab === 'extensions' ? DS.textStrong : DS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
                       {metrics.count}
                     </span>
                   </button>
@@ -542,7 +546,7 @@ export default function PublisherDashboard() {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <h1 style={{ margin: '0 0 6px', fontSize: '24px', fontWeight: 800, color: '#fff', letterSpacing: '-0.02em' }}>
+                  <h1 style={{ margin: '0 0 6px', fontSize: '24px', fontWeight: 800, color: DS.textStrong, letterSpacing: '-0.02em' }}>
                     {tabHeading[activeTab].title}
                   </h1>
                   <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
@@ -636,7 +640,7 @@ export default function PublisherDashboard() {
                         <section style={{ background: DS.surface, border: `1px solid ${DS.border}`, borderRadius: DS.radius3, padding: '20px 24px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
                             <div>
-                              <h3 style={{ margin: '0 0 2px', fontSize: '15px', fontWeight: 700, color: '#fff' }}>
+                              <h3 style={{ margin: '0 0 2px', fontSize: '15px', fontWeight: 700, color: DS.textStrong }}>
                                 Release Versions &amp; Lifecycle
                               </h3>
                               <p style={{ margin: 0, fontSize: '12px', color: DS.textMuted }}>
@@ -667,11 +671,29 @@ export default function PublisherDashboard() {
                               <tbody>
                                 {selectedExtension.versions.map((ver, idx) => (
                                   <tr key={ver.version} style={{ borderTop: idx > 0 ? `1px solid ${DS.border}` : 'none' }}>
-                                    <td style={{ padding: '10px 12px', fontFamily: DS.fontMono, fontWeight: 600, color: '#fff' }}>
+                                    <td style={{ padding: '10px 12px', fontFamily: DS.fontMono, fontWeight: 600, color: DS.textStrong }}>
                                       v{ver.version}
                                     </td>
-                                    <td style={{ padding: '10px 12px', fontFamily: DS.fontMono, color: ver.status === 'published' ? DS.success : ver.status === 'yanked' ? DS.warning : DS.textMuted }}>
-                                      {ver.status}
+                                    <td
+                                      style={{
+                                        padding: '10px 12px',
+                                        fontFamily: DS.fontMono,
+                                        color:
+                                          ver.status === 'published'
+                                            ? DS.success
+                                            : ver.status === 'failed' || ver.status === 'rejected'
+                                              ? DS.danger
+                                              : ver.status === 'yanked' || ver.status === 'processing'
+                                                ? DS.warning
+                                                : DS.textMuted,
+                                      }}
+                                    >
+                                      <div>{ver.status}</div>
+                                      {ver.rejection_reason && (ver.status === 'failed' || ver.status === 'rejected') && (
+                                        <div style={{ fontSize: '11px', color: DS.textMuted, fontFamily: DS.fontSans, marginTop: '2px', maxWidth: '280px' }}>
+                                          {ver.rejection_reason}
+                                        </div>
+                                      )}
                                     </td>
                                     <td style={{ padding: '10px 12px', fontFamily: DS.fontMono, color: DS.textMuted }}>
                                       {ver.sha256 ? `${ver.sha256.slice(0, 14)}…` : '—'}
@@ -712,6 +734,23 @@ export default function PublisherDashboard() {
                                           style={{ padding: '4px 10px', fontSize: '11px' }}
                                         >
                                           Unyank
+                                        </button>
+                                      ) : ver.status === 'processing' ? (
+                                        <button
+                                          type="button"
+                                          disabled={Boolean(busyAction)}
+                                          onClick={() =>
+                                            callLifecycleApi({
+                                              action: 'cancel',
+                                              extId: selectedExtension.id,
+                                              version: ver.version,
+                                              reason: 'Cancelled stuck build from Publisher Console.',
+                                            })
+                                          }
+                                          className="ds-btn ds-btn-danger"
+                                          style={{ padding: '4px 10px', fontSize: '11px' }}
+                                        >
+                                          {busyAction === `cancel:${selectedExtension.id}:${ver.version}` ? 'Cancelling...' : 'Cancel'}
                                         </button>
                                       ) : (
                                         <span style={{ color: DS.textFaint }}>—</span>
@@ -761,7 +800,7 @@ export default function PublisherDashboard() {
                       <section aria-label="Portfolio summary" className="ms-kpi-grid">
                         <div style={{ background: DS.surface, border: `1px solid ${DS.border}`, borderRadius: DS.radius2, padding: '18px 20px' }}>
                           <div className="ds-label" style={{ marginBottom: '8px' }}>Published Extensions</div>
-                          <div style={{ fontSize: '28px', fontWeight: 800, color: '#fff', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                          <div style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
                             {metrics.count}
                           </div>
                           <div style={{ marginTop: '6px', fontSize: '12px', color: DS.textMuted }}>Packages under @{publisherHandle}</div>
@@ -769,7 +808,7 @@ export default function PublisherDashboard() {
 
                         <div style={{ background: DS.surface, border: `1px solid ${DS.border}`, borderRadius: DS.radius2, padding: '18px 20px' }}>
                           <div className="ds-label" style={{ marginBottom: '8px' }}>Total Downloads</div>
-                          <div style={{ fontSize: '28px', fontWeight: 800, color: '#fff', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                          <div style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
                             {metrics.totalDownloads.toLocaleString()}
                           </div>
                           <div style={{ marginTop: '6px', fontSize: '12px', color: DS.textMuted }}>Deduplicated installs across catalog</div>
@@ -777,7 +816,7 @@ export default function PublisherDashboard() {
 
                         <div style={{ background: DS.surface, border: `1px solid ${DS.border}`, borderRadius: DS.radius2, padding: '18px 20px' }}>
                           <div className="ds-label" style={{ marginBottom: '8px' }}>Average Rating</div>
-                          <div style={{ fontSize: '28px', fontWeight: 800, color: '#fff', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                          <div style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
                             {metrics.avgRating > 0 ? metrics.avgRating.toFixed(1) : '—'}
                           </div>
                           <div style={{ marginTop: '6px', fontSize: '12px', color: DS.textMuted }}>Out of 5.0 user reviews</div>
@@ -785,7 +824,7 @@ export default function PublisherDashboard() {
 
                         <div style={{ background: DS.surface, border: `1px solid ${DS.border}`, borderRadius: DS.radius2, padding: '18px 20px' }}>
                           <div className="ds-label" style={{ marginBottom: '8px' }}>Latest Release</div>
-                          <div style={{ fontSize: '28px', fontWeight: 800, color: '#fff', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+                          <div style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
                             {metrics.latestVersion}
                           </div>
                           <div style={{ marginTop: '6px', fontSize: '12px', color: DS.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -839,7 +878,7 @@ export default function PublisherDashboard() {
                         </div>
                       ) : extensions.length === 0 ? (
                         <div style={{ padding: '56px 24px', background: DS.surface, border: `1px dashed ${DS.borderBright}`, borderRadius: DS.radius3, textAlign: 'center' }}>
-                          <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 700, color: '#fff' }}>
+                          <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 700, color: DS.textStrong }}>
                             No extensions published under @{publisherHandle} yet
                           </h3>
                           <p style={{ margin: '0 0 20px', fontSize: '13px', color: DS.textMuted }}>
@@ -900,13 +939,13 @@ export default function PublisherDashboard() {
                                         </div>
                                       )}
                                       <div style={{ minWidth: 0 }}>
-                                        <div style={{ fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>{ext.name}</div>
+                                        <div style={{ fontWeight: 700, color: DS.textStrong, lineHeight: 1.3 }}>{ext.name}</div>
                                         <div style={{ fontFamily: DS.fontMono, fontSize: '11px', color: DS.textMuted }}>{ext.id}</div>
                                       </div>
                                     </div>
                                   </td>
 
-                                  <td style={{ padding: '14px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: '#fff' }}>
+                                  <td style={{ padding: '14px 14px', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textStrong }}>
                                     {ext.latest_version ? `v${ext.latest_version}` : '—'}
                                   </td>
 
@@ -914,7 +953,7 @@ export default function PublisherDashboard() {
                                     {ext.status || 'active'}
                                   </td>
 
-                                  <td style={{ padding: '14px 14px', textAlign: 'right', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: '#fff', fontWeight: 600 }}>
+                                  <td style={{ padding: '14px 14px', textAlign: 'right', fontFamily: DS.fontMono, fontVariantNumeric: 'tabular-nums', color: DS.textStrong, fontWeight: 600 }}>
                                     {Number(ext.downloads_total || 0).toLocaleString()}
                                   </td>
 

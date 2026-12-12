@@ -204,7 +204,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
           <div>
-            <h2 style={{ margin: '0 0 4px', fontSize: '17px', fontWeight: 700, color: '#fff' }}>
+            <h2 style={{ margin: '0 0 4px', fontSize: '17px', fontWeight: 700, color: DS.textStrong }}>
               Publisher Profile
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
@@ -282,7 +282,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
         }}
       >
         <div style={{ marginBottom: '20px' }}>
-          <h2 style={{ margin: '0 0 4px', fontSize: '17px', fontWeight: 700, color: '#fff' }}>
+          <h2 style={{ margin: '0 0 4px', fontSize: '17px', fontWeight: 700, color: DS.textStrong }}>
             CLI Publish Tokens
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: DS.textMuted }}>
@@ -382,7 +382,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
                 borderRadius: DS.radius,
                 fontFamily: DS.fontMono,
                 fontSize: '12px',
-                color: '#fff',
+                color: DS.textStrong,
                 wordBreak: 'break-all',
                 marginBottom: '10px',
               }}
@@ -438,7 +438,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
                   const isRevoked = Boolean(k.revoked_at);
                   return (
                     <tr key={k.id} style={{ borderTop: idx > 0 ? `1px solid ${DS.border}` : 'none', opacity: isRevoked ? 0.55 : 1 }}>
-                      <td style={{ padding: '11px 14px', fontWeight: 600, color: '#fff' }}>{k.name}</td>
+                      <td style={{ padding: '11px 14px', fontWeight: 600, color: DS.textStrong }}>{k.name}</td>
                       <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, color: DS.textMuted }}>{k.prefix}••••</td>
                       <td style={{ padding: '11px 14px', fontFamily: DS.fontMono, fontSize: '12px', color: DS.text }}>
                         {(k.scopes || []).join(', ')}
@@ -483,7 +483,7 @@ export const PublisherSettingsPanel: React.FC<PublisherSettingsPanelProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', marginBottom: '2px' }}>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textStrong, marginBottom: '2px' }}>
               Sign out of Publisher Console
             </div>
             <div style={{ fontSize: '12px', color: DS.textMuted }}>

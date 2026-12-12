@@ -11,14 +11,11 @@ import {
 import { validateRegistryId, validateSemver } from '../_lib/validation';
 
 /**
- * POST /api/extensions/lifecycle
+ * POST /api/extensions/lifecycle (routed via api/manage.ts)
  * Handles publisher & admin lifecycle operations with Supabase + GitHub Releases sync:
- *   - yank: marks version yanked (hides from installs, marks GitHub Release prerelease/note)
- *   - unyank: restores yanked version to published
- *   - delete: soft-deletes extension (`status='removed'`, blocks installs, keeps reviews hidden for audit,
- *             dispatches GitHub Actions to remove releases/tags)
+ *   - yank | unyank | delete
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handleLifecycle(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed. Use POST.' });
@@ -87,7 +84,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (updErr) return res.status(500).json({ error: updErr.message });
 
-    // Recompute latest_version from remaining published versions
     const { data: latestPublished } = await sb
       .from('extension_versions')
       .select('version')
@@ -170,5 +166,45 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, action: 'delete', extId, status: 'removed' });
   }
 
-  return res.status(400).json({ error: 'Unsupported action. Use "yank", "unyank", or "delete".' });
+  if (action === 'cancel') {
+    const verCheck = validateSemver(versionRaw);
+    if (!verCheck.ok || !verCheck.value) {
+      return res.status(400).json({ error: verCheck.error });
+    }
+    const version = verCheck.value;
+
+    const { data: verRow } = await sb
+      .from('extension_versions')
+      .select('id, version, status, incoming_object_path')
+      .eq('ext_id', extId)
+      .eq('version', version)
+      .maybeSingle();
+
+    if (!verRow) {
+      return res.status(404).json({ error: `Version ${version} not found.` });
+    }
+    if (verRow.status !== 'processing') {
+      return res.status(409).json({ error: `Only processing versions can be cancelled (current status: ${verRow.status}).` });
+    }
+
+    const { error: updErr } = await sb
+      .from('extension_versions')
+      .update({
+        status: 'failed',
+        rejection_reason: reason || 'Cancelled by publisher.',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', verRow.id);
+
+    if (updErr) return res.status(500).json({ error: updErr.message });
+
+    if (verRow.incoming_object_path) {
+      await sb.storage.from('incoming').remove([verRow.incoming_object_path]).catch(() => {});
+    }
+
+    await writeAuditLog(actor.userId, 'extension.cancel_processing', `${extId}@${version}`, { reason }, ipHash);
+    return res.status(200).json({ ok: true, action: 'cancel', extId, version, status: 'failed' });
+  }
+
+  return res.status(400).json({ error: 'Unsupported action. Use "yank", "unyank", "cancel", or "delete".' });
 }

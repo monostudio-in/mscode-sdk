@@ -115,22 +115,34 @@ function guessMime(path: string): string {
   return 'image/png';
 }
 
-async function extractManifestNls(zip: JSZip): Promise<NlsLocaleMap> {
+async function extractManifestNls(zip: JSZip, stripPrefix = ''): Promise<NlsLocaleMap> {
   const nlsMap: NlsLocaleMap = {};
+  const priorityMap: Record<string, number> = {};
   const entries: Array<{ path: string; entry: JSZip.JSZipObject }> = [];
   zip.forEach((rel, entry) => {
     if (!entry.dir) entries.push({ path: rel, entry });
   });
 
   for (const { path, entry } of entries) {
-    const baseName = path.split('/').pop() || '';
-    const match = /^(?:manifest|package)\.nls(?:\.([a-z0-9_-]+))?\.json$/i.exec(baseName);
+    const norm = path.replace(/\\/g, '/').replace(/^\/+/, '');
+    const rel = stripPrefix && norm.startsWith(stripPrefix) ? norm.slice(stripPrefix.length) : norm;
+    const cleanRel = rel.replace(/^\.\//, '').replace(/^\/+/, '');
+    if (/(?:^|\/)(?:node_modules|tests?|__tests__|fixtures)\//i.test(cleanRel)) continue;
+
+    const isRootFile = !cleanRel.includes('/');
+    const baseName = cleanRel.split('/').pop() || '';
+    const match = /^(?:manifest|package)\.nls(?:\.([a-z0-9_-]+))?\.jsonc?$/i.exec(baseName);
     if (!match) continue;
+
+    const localeKey = match[1] ? match[1].toLowerCase().replace(/_/g, '-') : 'default';
+    const isManifestNls = baseName.toLowerCase().startsWith('manifest.nls');
+    const score = (isRootFile ? 10 : 1) + (isManifestNls ? 2 : 0);
+    if ((priorityMap[localeKey] || 0) >= score) continue;
+
     try {
-      const text = await entry.async('string');
+      const text = (await entry.async('string')).replace(/^\uFEFF/, '');
       const parsed = JSON.parse(stripJsonc(text));
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const localeKey = match[1] ? match[1].toLowerCase().replace(/_/g, '-') : 'default';
         const dict: Record<string, string> = {};
         for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
           if (typeof v === 'string') dict[k] = v;
@@ -139,7 +151,8 @@ async function extractManifestNls(zip: JSZip): Promise<NlsLocaleMap> {
           }
         }
         if (Object.keys(dict).length > 0) {
-          nlsMap[localeKey] = { ...(nlsMap[localeKey] || {}), ...dict };
+          nlsMap[localeKey] = dict;
+          priorityMap[localeKey] = score;
         }
       }
     } catch {
@@ -178,7 +191,11 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
     throw new Error('Archive does not contain manifest.json or manifest.jsonc at root.');
   }
 
-  const manifestText = await manifestEntry.async('string');
+  const manifestNormPath = manifestEntry.name.replace(/\\/g, '/').replace(/^\/+/, '');
+  const manifestParts = manifestNormPath.split('/');
+  const stripPrefix = manifestParts.length === 2 ? `${manifestParts[0]}/` : '';
+
+  const manifestText = (await manifestEntry.async('string')).replace(/^\uFEFF/, '');
   let manifest: Record<string, any>;
   try {
     manifest = JSON.parse(stripJsonc(manifestText));
@@ -186,7 +203,7 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
     throw new Error(`Invalid manifest JSON: ${err?.message || 'parse error'}`);
   }
 
-  const manifestNls = await extractManifestNls(zip);
+  const manifestNls = await extractManifestNls(zip, stripPrefix);
 
   const id = typeof manifest.id === 'string' ? manifest.id.trim().toLowerCase() : '';
   const rawName = typeof manifest.name === 'string' ? manifest.name.trim() : '';
@@ -212,15 +229,47 @@ export async function parseMsxtArchive(file: File): Promise<ParsedMsxtPackage> {
   if (!publisher) {
     validationWarnings.push('manifest.publisher is not set; your publisher namespace will be applied.');
   }
+  if (/%[^%\s]+%/.test(JSON.stringify(manifest)) && Object.keys(manifestNls).length === 0) {
+    validationWarnings.push(
+      'manifest.json contains %key% NLS placeholders, but no manifest.nls.json was found inside this .msxt archive. Update @monostudio/msce and repackage so localized names and descriptions are bundled.',
+    );
+  }
 
-  const resolvedName = resolveNlsString(rawName || id || file.name, manifestNls, 'en', id);
-  const resolvedDescription = resolveNlsString(rawDescription, manifestNls, 'en', id);
-  const resolvedContributes = resolveNlsDeep(
-    manifest.contributes && typeof manifest.contributes === 'object' ? manifest.contributes : {},
-    manifestNls,
-    'en',
-    id,
-  );
+  const rawContributes: Record<string, any> =
+    manifest.contributes && typeof manifest.contributes === 'object' ? { ...manifest.contributes } : {};
+
+  // Inline external contributes.configuration & contributes.languages files for preview
+  if (typeof rawContributes.configuration === 'string') {
+    const cfgEntry = findZipEntry(zip, [
+      stripPrefix ? `${stripPrefix}${rawContributes.configuration.replace(/^\.\//, '')}` : '',
+      rawContributes.configuration,
+    ].filter(Boolean));
+    if (cfgEntry) {
+      try {
+        rawContributes.configuration = JSON.parse(stripJsonc((await cfgEntry.async('string')).replace(/^\uFEFF/, '')));
+      } catch {
+        /* ignore malformed configuration file */
+      }
+    }
+  }
+  if (typeof rawContributes.languages === 'string') {
+    const langEntry = findZipEntry(zip, [
+      stripPrefix ? `${stripPrefix}${rawContributes.languages.replace(/^\.\//, '')}` : '',
+      rawContributes.languages,
+    ].filter(Boolean));
+    if (langEntry) {
+      try {
+        rawContributes.languages = JSON.parse(stripJsonc((await langEntry.async('string')).replace(/^\uFEFF/, '')));
+      } catch {
+        /* ignore malformed languages file */
+      }
+    }
+  }
+
+  const previewLocale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en';
+  const resolvedName = resolveNlsString(rawName || id || file.name, manifestNls, previewLocale, id);
+  const resolvedDescription = resolveNlsString(rawDescription, manifestNls, previewLocale, id);
+  const resolvedContributes = resolveNlsDeep(rawContributes, manifestNls, previewLocale, id);
 
   const readmeCandidates = [
     typeof manifest.readme === 'string' ? manifest.readme : '',

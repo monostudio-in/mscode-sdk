@@ -73,7 +73,7 @@ function SafeMarkdownBody({ text }: { text: string }) {
                 </code>
               );
             }
-            if (tok.type === 'bold') return <strong key={tokIdx} style={{ color: '#fff' }}>{tok.text}</strong>;
+            if (tok.type === 'bold') return <strong key={tokIdx} style={{ color: DS.textStrong }}>{tok.text}</strong>;
             if (tok.type === 'italic') return <em key={tokIdx}>{tok.text}</em>;
             if (tok.type === 'link') {
               return (
@@ -433,7 +433,7 @@ export const StoreReviewsSection: React.FC<{
             <div key={rep.id} style={{ padding: '10px 12px', background: DS.bg, border: `1px solid ${DS.border}`, borderRadius: DS.radius }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
-                  <strong style={{ color: '#fff' }}>{rep.user_name || 'Mono Studio User'}</strong>
+                  <strong style={{ color: DS.textStrong }}>{rep.user_name || 'Mono Studio User'}</strong>
                   {isPublisher && <span style={{ color: DS.accent, fontWeight: 600, fontSize: '11px' }}>Publisher</span>}
                   {rep.is_verified_publisher && <span style={{ color: DS.success, fontWeight: 600, fontSize: '11px' }}>Verified</span>}
                   <span style={{ color: DS.textFaint, fontFamily: DS.fontMono, fontSize: '11px' }}>
@@ -552,7 +552,7 @@ export const StoreReviewsSection: React.FC<{
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '28px', fontWeight: 800, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontSize: '28px', fontWeight: 800, color: DS.textStrong, fontVariantNumeric: 'tabular-nums' }}>
             {computedCount > 0 ? computedAvg.toFixed(1) : '—'}
           </span>
           <div>
@@ -597,7 +597,7 @@ export const StoreReviewsSection: React.FC<{
           }}
         >
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', marginBottom: '2px' }}>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textStrong, marginBottom: '2px' }}>
               Sign in with Mono Studio to write a review or reply
             </div>
             <div style={{ fontSize: '12px', color: DS.textMuted }}>
@@ -622,7 +622,7 @@ export const StoreReviewsSection: React.FC<{
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#fff' }}>Rate this extension</span>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: DS.textStrong }}>Rate this extension</span>
             <StarPicker value={draftRating} onChange={setDraftRating} size={20} />
           </div>
           <textarea
@@ -666,7 +666,7 @@ export const StoreReviewsSection: React.FC<{
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: '13px', color: '#fff' }}>{rev.user_name || 'Mono Studio User'}</strong>
+                    <strong style={{ fontSize: '13px', color: DS.textStrong }}>{rev.user_name || 'Mono Studio User'}</strong>
                     {isPublisher && <span style={{ color: DS.accent, fontWeight: 600, fontSize: '11px' }}>Publisher</span>}
                     <StarPicker value={rev.rating} readOnly size={13} />
                     {rev.version && (
@@ -806,7 +806,7 @@ export const StoreReviewsSection: React.FC<{
               gap: '14px',
             }}
           >
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#fff' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: DS.textStrong }}>
               Report {reportTarget.type === 'review' ? 'Review' : 'Reply'}
             </h3>
             <div>

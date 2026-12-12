@@ -47,7 +47,25 @@ export function normalizeNlsMap(raw: unknown): NlsLocaleMap {
   for (const [k, v] of Object.entries(obj)) {
     const dict = sanitizeDict(v);
     if (Object.keys(dict).length > 0) {
-      map[normalizeLocale(k)] = dict;
+      const normKey = normalizeLocale(k);
+      if (
+        normKey === 'default' ||
+        normKey === 'manifest.nls' ||
+        normKey === 'manifest.nls.json' ||
+        normKey === 'manifest.nls.jsonc' ||
+        normKey === 'package.nls' ||
+        normKey === 'package.nls.json' ||
+        normKey === 'package.nls.jsonc'
+      ) {
+        map.default = { ...(map.default || {}), ...dict };
+      } else {
+        const stripped = normKey
+          .replace(/^(?:manifest|package)\.nls\./, '')
+          .replace(/\.jsonc?$/, '');
+        if (stripped) {
+          map[stripped] = { ...(map[stripped] || {}), ...dict };
+        }
+      }
     }
   }
   return map;
@@ -79,6 +97,21 @@ export function humanizeNlsKey(key: string, fallbackId?: string): string {
     .trim();
 }
 
+export function lookupNlsKey(
+  key: string,
+  nlsMapRaw: unknown,
+  locale: string = 'en',
+): string | undefined {
+  const map = normalizeNlsMap(nlsMapRaw);
+  const norm = normalizeLocale(locale);
+  const base = norm.split('-')[0] || 'en';
+  const exactDict = map[norm] || {};
+  const baseDict = map[base] || {};
+  const defaultDict = map.default || map.en || {};
+  const hit = exactDict[key] || baseDict[key] || defaultDict[key];
+  return typeof hit === 'string' && hit.length > 0 ? hit : undefined;
+}
+
 export function resolveNlsString(
   input: string | undefined | null,
   nlsMapRaw: unknown,
@@ -101,6 +134,49 @@ export function resolveNlsString(
     if (typeof hit === 'string' && hit.length > 0) return hit;
     return humanizeNlsKey(key, fallbackId);
   });
+}
+
+/**
+ * Resolves an extension's localized name/description even when the catalog DB row
+ * stored a fallback value (e.g. "Cpp" or "") while `manifest` / `manifest_nls`
+ * holds the real `%ext.name%` / `%ext.description%` translations.
+ */
+export function resolveExtensionDisplayName(
+  storedName: string | undefined | null,
+  manifestRawName: string | undefined | null,
+  nlsMapRaw: unknown,
+  locale: string = 'en',
+  extId?: string,
+): string {
+  if (typeof manifestRawName === 'string' && manifestRawName.includes('%')) {
+    const resolved = resolveNlsString(manifestRawName, nlsMapRaw, locale, extId).trim();
+    const idFallback = humanizeNlsKey('ext.name', extId);
+    if (resolved && resolved !== idFallback) return resolved;
+  }
+  const fromStored = resolveNlsString(storedName, nlsMapRaw, locale, extId).trim();
+  const idFallback = humanizeNlsKey('ext.name', extId);
+  if (fromStored && fromStored !== idFallback && fromStored !== extId) {
+    return fromStored;
+  }
+  const nlsHit = lookupNlsKey('ext.name', nlsMapRaw, locale) || lookupNlsKey('displayName', nlsMapRaw, locale);
+  if (nlsHit) return nlsHit;
+  return fromStored || idFallback || extId || '';
+}
+
+export function resolveExtensionDisplayDescription(
+  storedDesc: string | undefined | null,
+  manifestRawDesc: string | undefined | null,
+  nlsMapRaw: unknown,
+  locale: string = 'en',
+  extId?: string,
+): string {
+  if (typeof manifestRawDesc === 'string' && manifestRawDesc.includes('%')) {
+    const resolved = resolveNlsString(manifestRawDesc, nlsMapRaw, locale, extId).trim();
+    if (resolved) return resolved;
+  }
+  const fromStored = resolveNlsString(storedDesc, nlsMapRaw, locale, extId).trim();
+  if (fromStored) return fromStored;
+  return lookupNlsKey('ext.description', nlsMapRaw, locale) || lookupNlsKey('description', nlsMapRaw, locale) || '';
 }
 
 export function resolveNlsDeep<T>(

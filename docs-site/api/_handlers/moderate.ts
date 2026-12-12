@@ -9,11 +9,10 @@ import {
 } from '../_lib/server';
 
 /**
- * POST /api/admin/moderate
+ * GET/POST /api/admin/moderate (routed via api/manage.ts)
  * Server-verified admin/moderation endpoint backed by `public.admins`.
- * Actions: list_reports | verify_publisher | moderate_extension | hide_content | resolve_report
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handleModerate(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ error: 'Method Not Allowed.' });
