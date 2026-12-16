@@ -23,6 +23,12 @@ Mono Studio is designed so every extension installed by users is cryptographical
   - The GitHub Actions worker holds **no** database service-role key; it reports results back using a timestamped, nonce-bound HMAC-SHA256 webhook verified with constant-time comparison and a 5-minute replay window.
 - **Hashed Publisher Tokens**: CLI tokens (`msce_live_...`) are generated strictly server-side, displayed once, and stored only as SHA-256 hashes with expiration and instant revocation.
 
+## Extension Runtime Permissions & Sandboxed Custom Modals
+
+- **Declared Manifest Permissions**: Privileged APIs such as `window.showCustomModal()` require explicit `"permissions"` entries in `manifest.json` (for example `"ui.customModal"`).
+- **Loopback-Only Modal URLs**: `window.showCustomModal({ url })` enforces strict URL validation so only local loopback HTTP endpoints (`http://127.0.0.1:<port>/...` or `http://localhost:<port>/...` with an explicit port) or sandboxed inline `html` (`srcdoc`) can load, blocking external origins, `file://`, and private LAN targets.
+- **Scoped Frame Isolation & Verified Messaging**: Custom modal iframes render in sandboxed frames with CSP (`sandbox="allow-scripts allow-forms allow-downloads allow-popups allow-modals"`) and nonce-verified `postMessage` channels.
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in Mono Studio, the Extension Store, or a published extension, please report it promptly:

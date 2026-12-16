@@ -33,35 +33,44 @@ function resolvePublishRoute(req: VercelRequest): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const route = resolvePublishRoute(req);
+  try {
+    const route = resolvePublishRoute(req);
 
-  if (route === 'init') {
-    return handlePublishInit(req, res);
-  }
-  if (route === 'finalize') {
-    return handlePublishFinalize(req, res);
-  }
-  if (route === 'status') {
-    return handlePublishStatus(req, res);
-  }
+    if (route === 'init') {
+      return await handlePublishInit(req, res);
+    }
+    if (route === 'finalize') {
+      return await handlePublishFinalize(req, res);
+    }
+    if (route === 'status') {
+      return await handlePublishStatus(req, res);
+    }
 
-  if (applyCors(req, res, { publicRead: true })) return;
+    if (applyCors(req, res, { publicRead: true })) return;
 
-  if (route === 'legacy-upload') {
+    if (route === 'legacy-upload') {
+      return res.status(410).json({
+        error: 'LEGACY_UPLOAD_API_RETIRED',
+        message:
+          'Direct uploads via /api/upload have been retired in favor of signed uploads. Upgrade to @monostudio/msce >= 2.0.0 (`npm i -g @monostudio/msce`) or use the updated Publisher Portal.',
+        minCliVersion: '2.0.0',
+        docsUrl: 'https://monostudio-code.vercel.app/docs/build/build-package-publish',
+      });
+    }
+
     return res.status(410).json({
-      error: 'LEGACY_UPLOAD_API_RETIRED',
+      error: 'LEGACY_PUBLISH_API_RETIRED',
       message:
-        'Direct uploads via /api/upload have been retired in favor of signed uploads. Upgrade to @monostudio/msce >= 2.0.0 (`npm i -g @monostudio/msce`) or use the updated Publisher Portal.',
+        'This publish endpoint has been retired. Upgrade to @monostudio/msce >= 2.0.0 (`npm i -g @monostudio/msce`), regenerate your Publisher API token in Publisher Settings, and publish via `msce publish` or the web Publisher Portal.',
       minCliVersion: '2.0.0',
       docsUrl: 'https://monostudio-code.vercel.app/docs/build/build-package-publish',
     });
+  } catch (err: any) {
+    console.error('[api/publish] Unhandled error:', err);
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: err?.message || 'Internal server error during extension publish.',
+      });
+    }
   }
-
-  return res.status(410).json({
-    error: 'LEGACY_PUBLISH_API_RETIRED',
-    message:
-      'This publish endpoint has been retired. Upgrade to @monostudio/msce >= 2.0.0 (`npm i -g @monostudio/msce`), regenerate your Publisher API token in Publisher Settings, and publish via `msce publish` or the web Publisher Portal.',
-    minCliVersion: '2.0.0',
-    docsUrl: 'https://monostudio-code.vercel.app/docs/build/build-package-publish',
-  });
 }

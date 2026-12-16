@@ -5,15 +5,22 @@ sidebar_label: Editor & Tabs
 
 Inspect and edit active documents via `window.activeTextEditor`, open or switch tabs with `window.openTab`, and register custom file previewers or tab renderers.
 
-## Active Text Editor
+## Active & Visible Text Editors
 
 - `window.activeTextEditor` — Currently focused `TextEditor` or `undefined`.
-- `window.onDidChangeActiveTextEditor(handler)` — Fires when the user switches editor tabs.
+- `window.visibleTextEditors` — Readonly array of all currently visible `TextEditor` instances across split editor groups, ordered by `viewColumn`.
+- `window.onDidChangeActiveTextEditor(handler)` — Fires when the focused editor changes.
+- `window.onDidChangeVisibleTextEditors(handler)` — Fires when split views open, close, or switch active tabs.
+- `window.onDidChangeTextEditorViewColumn(handler)` — Fires when an editor moves to another editor group.
+- `window.onDidChangeTextEditorVisibleRanges(handler)` — Fires (rAF-throttled) when a visible editor scrolls or resizes.
 
-Inside an active editor:
+Inside an active or visible editor:
 
 | Member | Description |
 | :--- | :--- |
+| `editor.groupId` / `editor.viewColumn` | Owning editor group ID and 1-based column index. |
+| `editor.visibleRanges` | Currently visible line ranges in the viewport. |
+| `editor.reveal(range, at?)` | Scrolls the viewport to reveal a range (`'default' \| 'inCenter' \| 'inCenterIfOutsideViewport' \| 'atTop'`). |
 | `editor.document` | `TextDocument` (`uri`, `fsPath`, `fileName`, `languageId`, `version`, `isDirty`, `eol`, `lineCount`, `lineAt`, `offsetAt`, `positionAt`, `getText`). |
 | `editor.selection` / `editor.selections` | Active selection ranges (`start`, `end`, `anchor`, `active`, `isEmpty`). |
 | `editor.cursor` | `{ line, column }`. |

@@ -63,6 +63,26 @@ declare module '@mscode/api' {
     menus?: Record<string, unknown[]> | string;
     activityBar?: Array<Record<string, unknown>> | string;
     localizations?: ExtensionLocalizationContribution[];
+    debuggers?: Array<{
+      type: string;
+      label?: string;
+      program?: string;
+      runtime?: string;
+      runtimeArgs?: string[];
+      languages?: string[];
+      configurationAttributes?: Record<string, unknown>;
+      initialConfigurations?: Array<Record<string, unknown>>;
+      configurationSnippets?: Array<{
+        label: string;
+        description?: string;
+        body: Record<string, unknown>;
+      }>;
+      variables?: Record<string, string>;
+    }>;
+    breakpoints?: Array<{
+      language: string;
+      when?: string;
+    }>;
     [key: string]: unknown;
   }
 
@@ -84,6 +104,7 @@ declare module '@mscode/api' {
     changelog?: string;
     license?: string;
     activates?: string[];
+    permissions?: string[];
     files?: string[];
     contributes?: ExtensionContributions;
     [key: string]: unknown;
@@ -143,6 +164,7 @@ declare module '@mscode/api' {
     readonly fs: FileSystemAPI;
     readonly analytics: typeof analytics;
     readonly l10n: typeof l10n;
+    readonly debug: typeof debug;
   }
 
   const mscodeDefault: MSCodeAPI;

@@ -13,7 +13,7 @@ The [`window`](../typedoc/mscode/index.md#mscodeapi) namespace is the workbench 
 | **Text Editor & Tabs** | `activeTextEditor`, `openTab`, `closeTab`, `focusTab`, `registerCustomTab`, `registerPreviewer` | [Editor & Tabs API](./editor.md) |
 | **Terminals & Output** | `createTerminal`, `terminals`, `activeTerminal`, `createOutputChannel` | [Terminals & Output API](./terminal.md) |
 | **Sidebar, Activity Bar & Trees** | `window.activityBar`, `window.sidebar`, `createTreeView`, `window.fileDecorations` | [Sidebar, Trees & Decorations](./sidebar-and-views.md) |
-| **UI Feedback & Dialogs** | `window.toast`, `window.notification`, `window.statusBar`, `showQuickPick`, `showInputBox`, `showModalDialog`, `showOpenDialog` | [Toasts, Modals, Pickers & StatusBar](./ui-feedback.md) |
+| **UI Feedback & Dialogs** | `window.toast`, `window.notification`, `window.statusBar`, `showQuickPick`, `showInputBox`, `showModalDialog`, `showCustomModal`, `showOpenDialog` | [Toasts, Modals, Pickers & StatusBar](./ui-feedback.md) |
 
 ## Quick Example
 

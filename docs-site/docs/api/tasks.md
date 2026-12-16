@@ -18,6 +18,7 @@ Runs a command asynchronously and returns a `TaskExecution` handle (`{ command, 
 | `execType` | `'native' \| 'proot'` | Force a specific backend. |
 | `preferred` | `'native' \| 'proot'` | Preferred backend when resolving dual environments. |
 | `backends` | `Array<'native' \| 'proot'>` | Allowed backends for this command. |
+| `env` | `Record<string, string>` | Extra environment variables injected into the spawned command. |
 
 ```ts
 const task = mscode.tasks.runInBackground('composer install', {

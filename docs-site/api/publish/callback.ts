@@ -31,6 +31,7 @@ async function readRawBody(req: VercelRequest): Promise<string> {
  * - Cleans up temporary `incoming/` Storage object
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  try {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed.' });
   }
@@ -205,4 +206,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   return res.status(200).json({ ok: true, status: finalStatus });
+  } catch (err: any) {
+    console.error('[api/publish/callback] Unhandled error:', err);
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: err?.message || 'Internal server error handling publish callback.',
+      });
+    }
+  }
 }

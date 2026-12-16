@@ -415,6 +415,27 @@ export function validateExtensionProject(cwd) {
     }
   }
 
+  if (Array.isArray(contributes.debuggers)) {
+    for (const dbg of contributes.debuggers) {
+      if (!dbg || typeof dbg !== 'object') continue;
+      const programCandidates = [
+        { pathVal: dbg.program, field: 'debuggers.program' },
+        { pathVal: dbg.linux?.program, field: 'debuggers.linux.program' },
+        { pathVal: dbg.osx?.program, field: 'debuggers.osx.program' },
+        { pathVal: dbg.windows?.program, field: 'debuggers.windows.program' },
+      ];
+      for (const { pathVal, field } of programCandidates) {
+        if (typeof pathVal !== 'string') continue;
+        const trimmed = pathVal.trim();
+        if (!trimmed || path.isAbsolute(trimmed)) continue;
+        const abs = safeResolveInside(cwd, trimmed);
+        if (!abs || !fs.existsSync(abs)) {
+          errors.push(`contributes.${field} path "${trimmed}" does not exist.`);
+        }
+      }
+    }
+  }
+
   return {
     valid: errors.length === 0,
     manifest,
@@ -448,7 +469,7 @@ function createEsbuildOptions(cwd, manifest, msceConfig, isDev) {
   };
 }
 
-function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles) {
+export function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles) {
   const fileSet = new Set();
 
   // Root metadata / docs / license / icon
@@ -523,6 +544,23 @@ function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles) {
     for (const lang of contributes.languages) {
       if (typeof lang?.configuration === 'string') {
         addFileIfExists(cwd, lang.configuration, fileSet);
+      }
+    }
+  }
+
+  // Adapter bundle folder (if present)
+  if (fs.existsSync(path.join(cwd, 'adapters'))) {
+    addFileIfExists(cwd, 'adapters', fileSet);
+  }
+
+  if (Array.isArray(contributes.debuggers)) {
+    for (const dbg of contributes.debuggers) {
+      if (!dbg || typeof dbg !== 'object') continue;
+      for (const prog of [dbg.program, dbg.linux?.program, dbg.osx?.program, dbg.windows?.program]) {
+        if (typeof prog !== 'string') continue;
+        const trimmed = prog.trim();
+        if (!trimmed || path.isAbsolute(trimmed)) continue;
+        addFileIfExists(cwd, trimmed, fileSet);
       }
     }
   }

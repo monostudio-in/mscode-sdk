@@ -16,6 +16,8 @@ declare module '@mscode/api' {
     shell?: string;
     /** Dictates whether layout viewports instantly focus-shift elements into place. @default true */
     show?: boolean;
+    /** Target execution backend for this terminal tab (`'native'` or `'proot'`). */
+    execMode?: TerminalBackend;
   }
 
   /**

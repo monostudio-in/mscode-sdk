@@ -112,6 +112,20 @@ function getTypingDelayMs(text: string, nextIndex: number): number {
   return 26 + hash;
 }
 
+async function parseJsonSafely(res: Response): Promise<Record<string, any>> {
+  const raw = await res.text();
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : { error: raw.slice(0, 240) };
+  } catch {
+    const snippet = raw.replace(/\s+/g, ' ').trim().slice(0, 180);
+    return {
+      error: `Server returned non-JSON response (HTTP ${res.status}): ${snippet || 'Internal server error'}`,
+    };
+  }
+}
+
 export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
   publisherHandle,
   publisherDisplayName,
@@ -404,8 +418,8 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
 
     try {
       const res = await fetch(`/api/publish/status?uploadId=${encodeURIComponent(uploadId)}`);
-      const statusJson = await res.json();
-      if (!res.ok) throw new Error(statusJson?.error || 'Failed to check publish status.');
+      const statusJson = await parseJsonSafely(res);
+      if (!res.ok) throw new Error(statusJson?.error || `Failed to check publish status (${res.status}).`);
 
       const st = String(statusJson.status || 'processing');
       if (st === 'published') {
@@ -494,7 +508,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
           changelog: changelogNotes.trim() || undefined,
         }),
       });
-      const initJson = await initRes.json();
+      const initJson = await parseJsonSafely(initRes);
       if (!initRes.ok) {
         const errObj = new Error(initJson?.error || `Failed to initialize publish (${initRes.status}).`) as Error & {
           suggestProfileFix?: boolean;
@@ -538,7 +552,7 @@ export const PublishDropzonePanel: React.FC<PublishDropzonePanelProps> = ({
         },
         body: JSON.stringify({ uploadId: initJson.uploadId }),
       });
-      const finJson = await finRes.json();
+      const finJson = await parseJsonSafely(finRes);
       if (!finRes.ok) {
         throw new Error(finJson?.error || `Failed to finalize publish (${finRes.status}).`);
       }

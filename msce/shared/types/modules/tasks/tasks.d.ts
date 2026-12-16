@@ -14,6 +14,8 @@ declare module '@mscode/api' {
     channel?: string | false;
     /** Skip resolveExecBackend and force this backend. */
     execType?: TaskExecType;
+    /** Extra environment variables injected into the spawned command. */
+    env?: Record<string, string>;
   }
 
   export interface TaskOptions {
@@ -22,6 +24,8 @@ declare module '@mscode/api' {
     execType?: TaskExecType;
     preferred?: TaskExecType;
     backends?: TaskExecType[];
+    /** Extra environment variables injected into the spawned command. */
+    env?: Record<string, string>;
   }
 
   export namespace tasks {

@@ -36,6 +36,7 @@
 /// <reference path="./modules/app/app.d.ts" />
 /// <reference path="./modules/lsp/lsp.d.ts" />
 /// <reference path="./modules/commands/commands.d.ts" />
+/// <reference path="./modules/keybindings/keybindings.d.ts" />
 /// <reference path="./modules/tasks/tasks.d.ts" />
 /// <reference path="./modules/terminalSwitch/terminalSwitch.d.ts" />
 /// <reference path="./modules/termis/termis.d.ts" />

@@ -22,7 +22,9 @@ Test and validate a sample `manifest.json` below:
 | `main` | `string` | Code only | Path to compiled CommonJS output bundle (for example `"./out/extension.js"`). Omit for pure theme/icon/snippet/language packs. |
 | `source` | `string` | Dev only | TypeScript/React entry compiled by `msce build` (for example `"./src/extension.ts"`). Stripped by `msce package` inside `.msxt`. |
 | `activates` | `string[]` | Code only | Lazy activation rules (`"*"`, `"onLanguage:php"`, `"onCommand:my.cmd"`, `"onView:panel-id"`). Note: Mono Studio uses `"activates"`, not `"activationEvents"`. |
-| `icon` | `string` | Optional | Relative path to PNG/SVG extension icon. |
+| `permissions` | `string[]` | Optional | Runtime capabilities requested by the extension (for example `"ui.customModal"` for `window.showCustomModal`, `"terminal.exec"`). |
+| `files` | `string[]` | Optional | Extra files or directories to pack into `.msxt` archives alongside compiled outputs and contributions. |
+| `icon` | `string` | Optional | Relative path to PNG/WebP/JPG extension icon (SVG icons are rejected by the Marketplace). |
 | `l10n` | `string` | Optional | Relative path to runtime `l10n/` localization folder (`bundle.l10n*.json`). |
 | `contributes` | `object` | Optional | Declarative UI, language, setting, theme, icon, snippet, and localization entries. |
 

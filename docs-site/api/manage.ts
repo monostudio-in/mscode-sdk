@@ -31,24 +31,33 @@ function resolveManageRoute(req: VercelRequest): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const route = resolveManageRoute(req);
+  try {
+    const route = resolveManageRoute(req);
 
-  if (route === 'tokens') {
-    return handleTokens(req, res);
-  }
-  if (route === 'lifecycle') {
-    return handleLifecycle(req, res);
-  }
-  if (route === 'moderate') {
-    return handleModerate(req, res);
-  }
-  if (route === 'publisher-availability') {
-    return handlePublisherAvailability(req, res);
-  }
-  if (route === 'publisher-profile') {
-    return handlePublisherProfile(req, res);
-  }
+    if (route === 'tokens') {
+      return await handleTokens(req, res);
+    }
+    if (route === 'lifecycle') {
+      return await handleLifecycle(req, res);
+    }
+    if (route === 'moderate') {
+      return await handleModerate(req, res);
+    }
+    if (route === 'publisher-availability') {
+      return await handlePublisherAvailability(req, res);
+    }
+    if (route === 'publisher-profile') {
+      return await handlePublisherProfile(req, res);
+    }
 
-  if (applyCors(req, res)) return;
-  return res.status(404).json({ error: 'Unknown management API route.' });
+    if (applyCors(req, res)) return;
+    return res.status(404).json({ error: 'Unknown management API route.' });
+  } catch (err: any) {
+    console.error('[api/manage] Unhandled error:', err);
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: err?.message || 'Internal server error in management API.',
+      });
+    }
+  }
 }
