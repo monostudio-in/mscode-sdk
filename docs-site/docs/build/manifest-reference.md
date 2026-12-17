@@ -22,7 +22,7 @@ Test and validate a sample `manifest.json` below:
 | `main` | `string` | Code only | Path to compiled CommonJS output bundle (for example `"./out/extension.js"`). Omit for pure theme/icon/snippet/language packs. |
 | `source` | `string` | Dev only | TypeScript/React entry compiled by `msce build` (for example `"./src/extension.ts"`). Stripped by `msce package` inside `.msxt`. |
 | `activates` | `string[]` | Code only | Lazy activation rules (`"*"`, `"onLanguage:php"`, `"onCommand:my.cmd"`, `"onView:panel-id"`). Note: Mono Studio uses `"activates"`, not `"activationEvents"`. |
-| `permissions` | `string[]` | Optional | Runtime capabilities requested by the extension (for example `"ui.customModal"` for `window.showCustomModal`, `"terminal.exec"`). |
+| `permissions` | `string[]` | Optional | Runtime capabilities requested by the extension (`"ui.customModal"`, `"terminal.exec"`, `"debug"`, `"processes.spawn"`, `"processes.listAll"`). |
 | `files` | `string[]` | Optional | Extra files or directories to pack into `.msxt` archives alongside compiled outputs and contributions. |
 | `icon` | `string` | Optional | Relative path to PNG/WebP/JPG extension icon (SVG icons are rejected by the Marketplace). |
 | `l10n` | `string` | Optional | Relative path to runtime `l10n/` localization folder (`bundle.l10n*.json`). |
@@ -43,4 +43,6 @@ Test and validate a sample `manifest.json` below:
 | `snippets` | Contributes `{ language, path }` code snippets | [Snippets Guide](/docs/build/snippets) |
 | `languages` | Contributes language IDs, file extensions, aliases & configs | [Language Support](/docs/build/language-support) |
 | `grammars` | Contributes TextMate `.tmLanguage.json` syntax grammars | [Language Support](/docs/build/language-support) |
+| `debuggers` | Contributes DAP debugger adapters, launch attributes & snippets | [Debug API Overview](/docs/api/debug/overview) |
+| `breakpoints` | Enables gutter breakpoints for specified language IDs | [Breakpoints Guide](/docs/api/debug/breakpoints) |
 | `localizations` | Contributes IDE UI translation packs | [Localization Guide](/docs/build/localization) |

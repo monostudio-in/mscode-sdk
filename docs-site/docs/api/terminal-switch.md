@@ -20,7 +20,7 @@ The [`terminalSwitch`](./typedoc/mscode/index.md#mscodeapi) namespace resolves a
 | `setSessionOverride(ext, backend)` | `void` | Stores a session-only backend override for a file extension (resets on app restart). |
 | `clearSessionOverride(ext)` | `boolean` | Clears the session override for a single file extension. |
 | `clearSessionOverrides()` | `void` | Clears all active per-extension session overrides. |
-| `listSessionOverrides()` | `Record<string, TerminalBackend>` | Returns a snapshot of all active per-extension session overrides. |
+| `listSessionOverrides()` | `Array<{ extension: string; backend: TerminalBackend }>` | Returns a snapshot of all active per-extension session overrides. |
 | `run(command, options?)` | `Promise<{ exitCode: number; backend: TerminalBackend }>` | Runs a shell command on the resolved backend with optional `cwd`, `onData`, `fileExtension`, and `preferred` backend. |
 
 ## Example

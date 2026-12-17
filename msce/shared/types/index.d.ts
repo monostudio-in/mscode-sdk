@@ -1,5 +1,5 @@
 // types/index.d.ts
-// Complete strict TypeScript definitions for all 20 Mono Studio (MS Code) Extension API modules.
+// Complete strict TypeScript definitions for all 24 Mono Studio (MS Code) Extension API modules.
 
 /// <reference path="./core/globals.d.ts" />
 
@@ -51,6 +51,9 @@
 /// <reference path="./modules/fs/filesystem.d.ts" />
 /// <reference path="./modules/analytics/analytics.d.ts" />
 /// <reference path="./modules/l10n/l10n.d.ts" />
+/// <reference path="./modules/debug/debug.d.ts" />
+/// <reference path="./modules/system/system.d.ts" />
+/// <reference path="./modules/processes/processes.d.ts" />
 
 declare module 'mscode' {
   export * from '@mscode/api';

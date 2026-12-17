@@ -82,7 +82,7 @@ declare module '@mscode/api' {
     export function setSessionOverride(ext: string, backend: TerminalBackend): void;
     export function clearSessionOverride(ext: string): boolean;
     export function clearSessionOverrides(): void;
-    export function listSessionOverrides(): Record<string, TerminalBackend>;
+    export function listSessionOverrides(): Array<{ extension: string; backend: TerminalBackend }>;
     export function run(
       command: string,
       options?: RunOnBackendOptions,

@@ -16,6 +16,10 @@ declare module '@mscode/api' {
     execType?: TaskExecType;
     /** Extra environment variables injected into the spawned command. */
     env?: Record<string, string>;
+    /** Human-readable intent shown prominently in the terminal command permission modal. */
+    reason?: string;
+    /** Workflow/feature group key scoped with `"Allow this session"` for non-critical commands. */
+    groupKey?: string;
   }
 
   export interface TaskOptions {
@@ -26,6 +30,10 @@ declare module '@mscode/api' {
     backends?: TaskExecType[];
     /** Extra environment variables injected into the spawned command. */
     env?: Record<string, string>;
+    /** Human-readable intent shown prominently in the terminal command permission modal. */
+    reason?: string;
+    /** Workflow/feature group key scoped with `"Allow this session"` for non-critical commands. */
+    groupKey?: string;
   }
 
   export namespace tasks {

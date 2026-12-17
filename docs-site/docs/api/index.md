@@ -3,7 +3,7 @@ title: MSCodeAPI Reference Overview
 sidebar_label: MSCodeAPI Overview
 ---
 
-The `@mscode/api` SDK (also available via the global `mscode` object at runtime) exposes **21 runtime namespaces and services** to Mono Studio extensions.
+The `@mscode/api` SDK (also available via the global `mscode` object at runtime) exposes **24 runtime namespaces and services** to Mono Studio extensions.
 
 ```ts
 import * as mscode from '@mscode/api';
@@ -11,7 +11,7 @@ import * as mscode from '@mscode/api';
 import { commands, window, workspace, languages } from '@mscode/api';
 ```
 
-## All 21 Runtime Modules
+## All 24 Runtime Modules
 
 | Module | Purpose | Curated Guide |
 | :--- | :--- | :--- |
@@ -28,9 +28,12 @@ import { commands, window, workspace, languages } from '@mscode/api';
 | `themes` | Color Themes, File Icon Themes, Product Icon Themes | [mscode.themes](./themes.md) |
 | `languages` | Diagnostics, Snippets, Symbols & Formatters | [mscode.languages](./languages.md) |
 | `lsp` | Managed Web Worker & stdio Language Servers | [mscode.lsp](./lsp.md) |
+| `debug` | Debug Adapter Protocol (DAP) adapters, configs & sessions | [mscode.debug](./debug/overview.md) |
 | `tasks` | Background shells & managed IDE build/run tasks | [mscode.tasks](./tasks.md) |
 | `terminalSwitch` | Resolve & run commands on Android native vs Alpine `proot` | [mscode.terminalSwitch](./terminal-switch.md) |
 | `termis` | Control the bottom/right/tab Termis terminal drawer | [mscode.termis](./termis.md) |
+| `processes` | Spawn supervised background processes & stream stdio | [mscode.processes](./processes.md) |
+| `system` | Live device RAM/CPU snapshot & memory pressure tier events | [mscode.system](./system.md) |
 | `search` | Workspace text search & replace APIs | [mscode.search](./search.md) |
 | `git` | Branches, status, commits, stashes, remotes & tags | [mscode.git](./git.md) |
 | `fs` | Cross-platform workspace file & directory operations | [mscode.fs](./fs.md) |
