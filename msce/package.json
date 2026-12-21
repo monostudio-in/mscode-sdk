@@ -1,6 +1,6 @@
 {
   "name": "@monostudio/msce",
-  "version": "2.0.3",
+  "version": "2.0.5",
   "description": "Mono Studio Code Extension CLI — scaffold, build, watch, validate, package (.msxt), yank, and publish extensions",
   "type": "module",
   "main": "bin/msce.js",

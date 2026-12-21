@@ -493,6 +493,7 @@ function createEsbuildOptions(cwd, manifest, msceConfig, isDev) {
   };
 
   return {
+    absWorkingDir: cwd,
     entryPoints: [entryFile],
     outfile: outFile,
     bundle: true,
@@ -551,12 +552,20 @@ export function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles, e
     addFileIfExists(cwd, 'l10n', fileSet);
   }
 
-  // Built main entry point + companion CSS + declared manifest styles
+  // Built main entry point + companion CSS + any CSS files inside output dir + declared manifest styles
   if (typeof manifest.main === 'string') {
     addFileIfExists(cwd, manifest.main, fileSet);
     const companionCss = getCompanionCssRelPath(manifest.main);
     if (companionCss) {
       addFileIfExists(cwd, companionCss, fileSet);
+    }
+    const mainDirAbs = safeResolveInside(cwd, path.dirname(manifest.main));
+    if (mainDirAbs && fs.existsSync(mainDirAbs) && fs.statSync(mainDirAbs).isDirectory()) {
+      for (const entry of fs.readdirSync(mainDirAbs, { withFileTypes: true })) {
+        if (entry.isFile() && entry.name.toLowerCase().endsWith('.css')) {
+          fileSet.add(toPosixRelative(cwd, path.join(mainDirAbs, entry.name)));
+        }
+      }
     }
   }
 
