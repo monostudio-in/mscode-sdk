@@ -10,8 +10,9 @@ const HOST_EXTERNALS = [
   'mscode',
   'react',
   'react-dom',
+  'react-dom/client',
   'react/jsx-runtime',
-  'lucide-react',
+  'react/jsx-dev-runtime',
 ];
 
 export const FORBIDDEN_NODE_BUILTINS = [
@@ -381,6 +382,34 @@ export function validateExtensionProject(cwd) {
     }
   }
 
+  const validateStylePath = (stylePath, fieldName) => {
+    if (typeof stylePath !== 'string' || !stylePath.trim()) {
+      errors.push(`${fieldName} must be a non-empty relative path string.`);
+      return;
+    }
+    const abs = safeResolveInside(cwd, stylePath);
+    if (!abs) {
+      errors.push(`${fieldName} "${stylePath}" resolves outside the project directory.`);
+      return;
+    }
+    if (!manifest.source && !fs.existsSync(abs)) {
+      errors.push(`${fieldName} "${stylePath}" does not exist.`);
+    }
+  };
+
+  if (manifest.style !== undefined) {
+    validateStylePath(manifest.style, 'manifest.style');
+  }
+  if (manifest.styles !== undefined) {
+    if (!Array.isArray(manifest.styles)) {
+      errors.push('manifest.styles must be an array of relative CSS file paths.');
+    } else {
+      for (const s of manifest.styles) {
+        validateStylePath(s, 'manifest.styles[]');
+      }
+    }
+  }
+
   const contributes = manifest.contributes || {};
   const checkContributionPaths = (list, fieldName) => {
     if (!Array.isArray(list)) return;
@@ -450,6 +479,18 @@ function createEsbuildOptions(cwd, manifest, msceConfig, isDev) {
   const outRel = manifest.main || 'dist/main.js';
   const outFile = path.resolve(cwd, outRel);
   const extraExternals = Array.isArray(msceConfig?.external) ? msceConfig.external : [];
+  const defaultLoaders = {
+    '.png': 'dataurl',
+    '.jpg': 'dataurl',
+    '.jpeg': 'dataurl',
+    '.gif': 'dataurl',
+    '.webp': 'dataurl',
+    '.svg': 'dataurl',
+    '.woff': 'dataurl',
+    '.woff2': 'dataurl',
+    '.ttf': 'dataurl',
+    '.otf': 'dataurl',
+  };
 
   return {
     entryPoints: [entryFile],
@@ -458,9 +499,15 @@ function createEsbuildOptions(cwd, manifest, msceConfig, isDev) {
     format: 'cjs',
     platform: msceConfig?.platform || 'browser',
     target: msceConfig?.target || ['es2020'],
+    jsx: msceConfig?.jsx || 'automatic',
+    metafile: true,
     minify: typeof msceConfig?.minify === 'boolean' ? msceConfig.minify : !isDev,
     sourcemap: isDev ? 'inline' : false,
     external: [...new Set([...HOST_EXTERNALS, ...extraExternals])],
+    loader: {
+      ...defaultLoaders,
+      ...(msceConfig?.loader || {}),
+    },
     define: {
       'process.env.NODE_ENV': JSON.stringify(isDev ? 'development' : 'production'),
       ...(msceConfig?.define || {}),
@@ -469,7 +516,13 @@ function createEsbuildOptions(cwd, manifest, msceConfig, isDev) {
   };
 }
 
-export function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles) {
+function getCompanionCssRelPath(mainRel) {
+  if (typeof mainRel !== 'string' || !mainRel.trim()) return null;
+  const candidate = mainRel.replace(/\.(?:[mc]?js|jsx)$/i, '.css');
+  return candidate !== mainRel ? candidate : null;
+}
+
+export function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles, extraEmittedFiles = []) {
   const fileSet = new Set();
 
   // Root metadata / docs / license / icon
@@ -498,9 +551,27 @@ export function collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles) {
     addFileIfExists(cwd, 'l10n', fileSet);
   }
 
-  // Built main entry point
+  // Built main entry point + companion CSS + declared manifest styles
   if (typeof manifest.main === 'string') {
     addFileIfExists(cwd, manifest.main, fileSet);
+    const companionCss = getCompanionCssRelPath(manifest.main);
+    if (companionCss) {
+      addFileIfExists(cwd, companionCss, fileSet);
+    }
+  }
+
+  if (typeof manifest.style === 'string') {
+    addFileIfExists(cwd, manifest.style, fileSet);
+  }
+  if (Array.isArray(manifest.styles)) {
+    for (const styleEntry of manifest.styles) {
+      if (typeof styleEntry === 'string') addFileIfExists(cwd, styleEntry, fileSet);
+    }
+  }
+
+  // Extra esbuild-emitted assets (e.g. bundled CSS files)
+  for (const rel of extraEmittedFiles) {
+    addFileIfExists(cwd, rel, fileSet);
   }
 
   // Declarative copied files
@@ -601,6 +672,7 @@ export async function buildExtension({
 
   // 1. Compile source bundle via esbuild (if manifest.source is declared)
   let outFile = null;
+  const emittedCssFiles = [];
   if (manifest.source) {
     const esbuildOptions = createEsbuildOptions(cwd, manifest, msceConfig, isDev);
     fs.mkdirSync(path.dirname(esbuildOptions.outfile), { recursive: true });
@@ -613,19 +685,48 @@ export async function buildExtension({
     if (!quiet) {
       log.success(`Built ${toPosixRelative(cwd, outFile)}`);
     }
+
+    const outputs = result.metafile?.outputs ? Object.keys(result.metafile.outputs) : [];
+    for (const outRel of outputs) {
+      const absOut = path.resolve(cwd, outRel);
+      const posixRel = toPosixRelative(cwd, absOut);
+      if (posixRel.toLowerCase().endsWith('.css') && fs.existsSync(absOut)) {
+        emittedCssFiles.push(posixRel);
+        if (!quiet) {
+          log.success(`Built ${posixRel}`);
+        }
+      }
+    }
   }
 
   // 2. Run declarative msce.copy rules
   const copiedFiles = runDeclarativeCopies(cwd, msceConfig, quiet);
 
   if (!isPackageMode) {
-    return { manifest, outFile, copiedFiles, zipPath: null, filesCount: copiedFiles.length + (outFile ? 1 : 0) };
+    return {
+      manifest,
+      outFile,
+      emittedCssFiles,
+      copiedFiles,
+      zipPath: null,
+      filesCount: copiedFiles.length + (outFile ? 1 : 0) + emittedCssFiles.length,
+    };
   }
 
   // 3. Package .msxt archive
-  const archiveFiles = collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles);
+  const archiveFiles = collectFilesForArchive(cwd, manifest, msceConfig, copiedFiles, emittedCssFiles);
   const packedManifest = { ...manifest };
   delete packedManifest.source;
+
+  if (!packedManifest.style && !Array.isArray(packedManifest.styles)) {
+    const companionCss = getCompanionCssRelPath(packedManifest.main);
+    const detectedCss =
+      emittedCssFiles[0] ||
+      (companionCss && archiveFiles.includes(companionCss) ? companionCss : null);
+    if (detectedCss) {
+      packedManifest.style = detectedCss;
+    }
+  }
 
   const defaultZipName = `${manifest.id}-${manifest.version}.msxt`;
   const zipPath = outPath ? path.resolve(cwd, outPath) : path.resolve(cwd, defaultZipName);
@@ -660,6 +761,7 @@ export async function buildExtension({
   return {
     manifest: packedManifest,
     outFile,
+    emittedCssFiles,
     copiedFiles,
     zipPath,
     filesCount: archiveFiles.length + 1,
