@@ -1,0 +1,10 @@
+{
+  "title": "{{EXT_NAME}}",
+  "properties": {
+    "{{CMD_PREFIX}}.defaultWorkspace": {
+      "type": "string",
+      "default": "My Awesome App",
+      "description": "Default project name displayed inside the configuration modal."
+    }
+  }
+}

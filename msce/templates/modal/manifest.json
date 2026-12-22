@@ -1,0 +1,35 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "{{EXT_NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{EXT_DESC}}",
+  "category": "Other",
+  "tags": ["modal", "ui"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "source": "src/main.{{LANG_EXT}}",
+  "main": "dist/main.js",
+  "activates": ["onCommand:{{CMD_PREFIX}}.focusPanel"],
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "activityBar": [
+      {
+        "id": "{{CMD_PREFIX}}-sidebar-panel",
+        "title": "{{EXT_NAME}}",
+        "icon": "settings",
+        "position": "top",
+        "priority": 90
+      }
+    ],
+    "commands": [
+      {
+        "id": "{{CMD_PREFIX}}.focusPanel",
+        "title": "{{EXT_NAME}}: Open Control Panel",
+        "icon": "settings"
+      }
+    ],
+    "configuration": "./config/settings.json"
+  }
+}

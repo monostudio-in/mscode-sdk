@@ -1,11 +1,12 @@
 // types/index.d.ts
-// Complete strict TypeScript definitions for all 24 Mono Studio (MS Code) Extension API modules.
+// Complete strict TypeScript definitions for all 26 Mono Studio (MS Code) Extension API modules.
 
 /// <reference path="./core/globals.d.ts" />
 
 // ─── Window Sub-modules ───
 /// <reference path="./modules/window/activityBar.d.ts" />
 /// <reference path="./modules/window/browser.d.ts" />
+/// <reference path="./modules/window/customEditor.d.ts" />
 /// <reference path="./modules/window/editor.d.ts" />
 /// <reference path="./modules/window/fileDecorations.d.ts" />
 /// <reference path="./modules/window/filePicker.d.ts" />
@@ -17,9 +18,12 @@
 /// <reference path="./modules/window/sidebar.d.ts" />
 /// <reference path="./modules/window/statusBar.d.ts" />
 /// <reference path="./modules/window/tab.d.ts" />
+/// <reference path="./modules/window/tabGroups.d.ts" />
 /// <reference path="./modules/window/terminal.d.ts" />
 /// <reference path="./modules/window/toast.d.ts" />
 /// <reference path="./modules/window/treeView.d.ts" />
+/// <reference path="./modules/window/uriHandler.d.ts" />
+/// <reference path="./modules/window/workbench.d.ts" />
 
 // ─── Workspace Sub-modules ───
 /// <reference path="./modules/workspace/configuration.d.ts" />
@@ -54,6 +58,8 @@
 /// <reference path="./modules/debug/debug.d.ts" />
 /// <reference path="./modules/system/system.d.ts" />
 /// <reference path="./modules/processes/processes.d.ts" />
+/// <reference path="./modules/secrets/secrets.d.ts" />
+/// <reference path="./modules/env/env.d.ts" />
 
 declare module 'mscode' {
   export * from '@mscode/api';

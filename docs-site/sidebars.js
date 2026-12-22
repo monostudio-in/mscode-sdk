@@ -126,6 +126,8 @@ module.exports = {
         'api/menus',
         'api/extensions',
         'api/authentication',
+        'api/secrets',
+        'api/env',
         'api/l10n',
       ],
     },

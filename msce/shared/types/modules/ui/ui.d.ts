@@ -11,7 +11,9 @@ declare module '@mscode/api' {
     isCollapsible?: boolean;
     iconExpanded?: string | import('react').ReactNode;
     iconCollapsed?: string | import('react').ReactNode;
+    hideIcon?: boolean;
     fillHeight?: boolean;
+    constrainHeight?: boolean;
     showGuideLine?: boolean;
     makeSticky?: boolean;
     stickyTop?: number;
@@ -21,7 +23,7 @@ declare module '@mscode/api' {
     headerStyle?: import('react').CSSProperties;
     titleStyle?: import('react').CSSProperties;
     children: import('react').ReactNode;
-    actions?: unknown[];
+    actions?: unknown[] | (() => unknown[]);
     actionMenuId?: string;
     maxOverflow?: number;
     rightActions?: import('react').ReactNode;
@@ -36,16 +38,22 @@ declare module '@mscode/api' {
     label?: import('react').ReactNode;
     className?: string;
     style?: import('react').CSSProperties;
+    loading?: boolean;
   }
 
   export interface ButtonProps extends import('react').ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'type1' | 'type2';
+    children?: import('react').ReactNode;
+    variant?: 'type1' | 'type2' | 'ghost' | 'danger';
     icon?: import('react').ReactNode;
     iconPosition?: 'left' | 'right';
     fullWidth?: boolean;
     narrow?: boolean;
+    iconOnly?: boolean;
     radius?: string;
     customStyle?: import('react').CSSProperties;
+    loading?: boolean;
+    loadingSize?: number;
+    disableFeedback?: boolean;
     splits?: ButtonSplitProps[];
     splitRatios?: number[];
     splitGap?: string | number;
@@ -82,6 +90,8 @@ declare module '@mscode/api' {
     onChange: (val: string) => void;
     placeholder?: string;
     type?: string;
+    autoFocus?: boolean;
+    onKeyDown?: (e: import('react').KeyboardEvent<HTMLInputElement>) => void;
     disabled?: boolean;
     className?: string;
     leftOutsideIcon?: import('react').ReactNode;
@@ -99,7 +109,15 @@ declare module '@mscode/api' {
     iconName?: IconName | string;
     onClose: () => void;
     children: import('react').ReactNode;
+    headerActions?: import('react').ReactNode;
     footerActions?: import('react').ReactNode;
+    type?: 'modal' | 'page';
+    size?: 'auto' | 'large' | 'fullscreen';
+    closeOnBackdrop?: boolean;
+    closeOnEscape?: boolean;
+    hideCloseButton?: boolean;
+    className?: string;
+    bodyClassName?: string;
   }
 
   export interface SelectOption {
@@ -109,6 +127,7 @@ declare module '@mscode/api' {
     leftIcon?: import('react').ReactNode;
     rightIcon?: import('react').ReactNode;
     disabled?: boolean;
+    strikethrough?: boolean;
   }
 
   export interface SelectProps {
@@ -120,51 +139,43 @@ declare module '@mscode/api' {
     wrapOptions?: boolean;
     placement?: 'top' | 'bottom';
     disabled?: boolean;
+    portal?: boolean;
+    compact?: boolean;
+    ariaLabel?: string;
   }
 
   export interface RichTextProps {
     text?: string;
     onLinkClick?: (target: string) => void;
     className?: string;
+    enableCodeCopy?: boolean;
+  }
+
+  export interface MSCodeUIComponents {
+    Collapsible: import('react').FC<CollapsibleProps>;
+    Button: import('react').FC<ButtonProps>;
+    SplitButton: import('react').FC<SplitButtonProps>;
+    Icon: import('react').FC<IconProps>;
+    InputBox: import('react').FC<InputBoxProps>;
+    Modal: import('react').FC<ModalProps>;
+    Select: import('react').FC<SelectProps>;
+    RichText: import('react').FC<RichTextProps>;
+    ColorPicker: import('react').ComponentType<Record<string, unknown>>;
+    SuggestPalette: import('react').ComponentType<Record<string, unknown>>;
+    SidebarActions: import('react').ComponentType<Record<string, unknown>>;
+    SidebarHeader: import('react').ComponentType<Record<string, unknown>>;
   }
 
   export namespace ui {
-    export namespace components {
-      export const Collapsible: import('react').FC<CollapsibleProps>;
-      export const Button: import('react').FC<ButtonProps>;
-      export const SplitButton: import('react').FC<SplitButtonProps>;
-      export const Icon: import('react').FC<IconProps>;
-      export const InputBox: import('react').FC<InputBoxProps>;
-      export const Modal: import('react').FC<ModalProps>;
-      export const Select: import('react').FC<SelectProps>;
-      export const RichText: import('react').FC<RichTextProps>;
-    }
+    export const components: MSCodeUIComponents;
   }
 }
 
 declare module '@mscode/ui' {
-  import type { FC, ComponentType } from 'react';
-  import type {
-    ButtonProps,
-    SplitButtonProps,
-    CollapsibleProps,
-    IconProps,
-    InputBoxProps,
-    ModalProps,
-    SelectProps,
-    RichTextProps,
-  } from '@mscode/api';
+  import type { MSCodeUIComponents } from '@mscode/api';
 
-  export const Button: FC<ButtonProps>;
-  export const SplitButton: FC<SplitButtonProps>;
-  export const Collapsible: FC<CollapsibleProps>;
-  export const Icon: FC<IconProps>;
-  export const InputBox: FC<InputBoxProps>;
-  export const Modal: FC<ModalProps>;
-  export const Select: FC<SelectProps>;
-  export const RichText: FC<RichTextProps>;
-
-  export namespace tabs {
-    export function registerTab(type: string, component: ComponentType<Record<string, unknown>>): void;
-  }
+  /**
+   * Runtime matches `mscode.ui` (`{ components: { Button, Modal, Collapsible, ... } }`).
+   */
+  export const components: MSCodeUIComponents;
 }

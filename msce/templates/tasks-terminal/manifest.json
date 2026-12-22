@@ -1,0 +1,25 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "{{EXT_NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{EXT_DESC}}",
+  "category": "Other",
+  "tags": ["terminal", "tasks", "runner"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "source": "src/main.{{LANG_EXT}}",
+  "main": "dist/main.js",
+  "activates": ["onCommand:{{CMD_PREFIX}}.runCommand"],
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "commands": [
+      {
+        "id": "{{CMD_PREFIX}}.runCommand",
+        "title": "{{EXT_NAME}}: Run Shell Command",
+        "icon": "terminal"
+      }
+    ]
+  }
+}

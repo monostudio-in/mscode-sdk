@@ -1,0 +1,10 @@
+{
+  "title": "{{EXT_NAME}}",
+  "properties": {
+    "{{CMD_PREFIX}}.environment": {
+      "type": "string",
+      "default": "development",
+      "description": "Default environment profile shown in the sidebar panel."
+    }
+  }
+}

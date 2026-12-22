@@ -46,6 +46,8 @@ const expectedDocSlugs = {
   debug: 'debug/overview.md',
   system: 'system.md',
   processes: 'processes.md',
+  secrets: 'secrets.md',
+  env: 'env.md',
 };
 
 if (!process.argv.includes('--skip-typedoc')) {

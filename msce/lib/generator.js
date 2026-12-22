@@ -8,6 +8,7 @@ import {
   askMeta,
   askTemplate,
   templateRequiresCode,
+  templateUsesReact,
 } from './prompts.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -118,7 +119,8 @@ export async function scaffoldTemplateToDir({
   const extName = meta.extName || rawSlug;
   const extDesc = meta.extDesc || `Mono Studio extension: ${extName}`;
   const hasCode = templateRequiresCode(template);
-  const langExt = language === 'typescript' ? (template === 'sidebar' ? 'tsx' : 'ts') : (template === 'sidebar' ? 'jsx' : 'js');
+  const usesReact = templateUsesReact(template);
+  const langExt = language === 'typescript' ? (usesReact ? 'tsx' : 'ts') : (usesReact ? 'jsx' : 'js');
 
   const vars = {
     PUBLISHER: publisher,
@@ -189,7 +191,7 @@ export async function scaffoldTemplateToDir({
               noEmit: true,
               skipLibCheck: true,
               resolveJsonModule: true,
-              jsx: template === 'sidebar' ? 'react-jsx' : undefined,
+              jsx: usesReact ? 'react-jsx' : undefined,
             },
             include: ['src/**/*', '.mscode/types/**/*.d.ts'],
           },

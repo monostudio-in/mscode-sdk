@@ -3,7 +3,7 @@ title: MSCodeAPI Reference Overview
 sidebar_label: MSCodeAPI Overview
 ---
 
-The `@mscode/api` SDK (also available via the global `mscode` object at runtime) exposes **24 runtime namespaces and services** to Mono Studio extensions.
+The `@mscode/api` SDK (also available via the global `mscode` object at runtime) exposes **26 runtime namespaces and services** to Mono Studio extensions.
 
 ```ts
 import * as mscode from '@mscode/api';
@@ -11,7 +11,7 @@ import * as mscode from '@mscode/api';
 import { commands, window, workspace, languages } from '@mscode/api';
 ```
 
-## All 24 Runtime Modules
+## All 26 Runtime Modules
 
 | Module | Purpose | Curated Guide |
 | :--- | :--- | :--- |
@@ -22,6 +22,8 @@ import { commands, window, workspace, languages } from '@mscode/api';
 | `menus` | Inject deep-merged items into menus & toolbars | [mscode.menus](./menus.md) |
 | `extensions` | Inspect & install marketplace extensions | [mscode.extensions](./extensions.md) |
 | `authentication` | GitHub OAuth session & profile access | [mscode.authentication](./authentication.md) |
+| `secrets` | Per-extension scoped secret storage & change events | [mscode.secrets](./secrets.md) |
+| `env` | Open external URLs & listen for Custom Tab dismissal | [mscode.env](./env.md) |
 | `l10n` | String localization bundles & locale events | [mscode.l10n](./l10n.md) |
 | `window` | Tabs, Editor, Terminal, Browser, Sidebar, Pickers, Toasts | [mscode.window](./window/index.md) |
 | `ui` | Shared `@mscode/ui` React components (`Button`, `Collapsible`, `Modal`, etc.) | [mscode.ui](./ui.md) |

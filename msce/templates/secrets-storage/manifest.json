@@ -1,0 +1,26 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "{{EXT_NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{EXT_DESC}}",
+  "category": "Other",
+  "tags": ["secrets", "settings", "storage"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "source": "src/main.{{LANG_EXT}}",
+  "main": "dist/main.js",
+  "activates": ["onCommand:{{CMD_PREFIX}}.manageToken"],
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "commands": [
+      {
+        "id": "{{CMD_PREFIX}}.manageToken",
+        "title": "{{EXT_NAME}}: Save / Clear API Token",
+        "icon": "key"
+      }
+    ],
+    "configuration": "./config/settings.json"
+  }
+}

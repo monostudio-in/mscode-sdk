@@ -8,6 +8,11 @@ The official CLI for scaffolding, validating, building, packaging (`.msxt`), yan
 
 ## Usage
 
+# First Install Globally MSCE
+
+```bash
+ npm i -g @monostudio/msce
+```
 ```bash
 # Interactive scaffolder
 npx @monostudio/msce

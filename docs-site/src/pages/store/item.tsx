@@ -115,7 +115,35 @@ export default function StoreItemPage() {
 
   const version = item?.version || item?.latest_version || '1.0.0';
   const isYanked = item?.version_status === 'yanked';
-  const downloadPath = item && !isYanked ? `/api/download/${encodeURIComponent(item.id)}/${encodeURIComponent(version)}` : '';
+  const APP_FALLBACK_URL = 'https://t.me/monostudio_in';
+  const appDeepLink = item && !isYanked ? `mscode://auth/extension?id=${encodeURIComponent(item.id)}` : '';
+
+  const handleInstallInApp = () => {
+    if (!appDeepLink || typeof window === 'undefined') return;
+    let appOpened = false;
+    const cancelFallback = () => {
+      appOpened = true;
+      window.clearTimeout(fallbackTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', cancelFallback);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) cancelFallback();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', cancelFallback);
+
+    const fallbackTimer = window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', cancelFallback);
+      if (!appOpened && !document.hidden) {
+        // Play Store not yet published — redirect to Telegram channel to download the APK.
+        window.location.href = APP_FALLBACK_URL;
+      }
+    }, 1500);
+
+    window.location.href = appDeepLink;
+  };
 
   const copyInstallId = () => {
     if (!item || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -210,18 +238,18 @@ export default function StoreItemPage() {
                 isVerified: Boolean(item.is_verified),
               }}
               actionSlot={
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <button type="button" onClick={copyInstallId} className="ds-btn ds-btn-ghost">
                     {copiedId ? 'Copied ID' : 'Copy ID'}
                   </button>
-                  {downloadPath && (
-                    <a
-                      href={downloadPath}
-                      download={`${item.id}-${version}.msxt`}
+                  {appDeepLink && (
+                    <button
+                      type="button"
+                      onClick={handleInstallInApp}
                       className="ds-btn ds-btn-primary"
                     >
-                      Download .msxt
-                    </a>
+                      Install In App
+                    </button>
                   )}
                 </div>
               }

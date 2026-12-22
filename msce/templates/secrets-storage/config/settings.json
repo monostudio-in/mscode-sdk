@@ -1,0 +1,10 @@
+{
+  "title": "{{EXT_NAME}}",
+  "properties": {
+    "{{CMD_PREFIX}}.apiBaseUrl": {
+      "type": "string",
+      "default": "https://api.example.com",
+      "description": "Base API URL used together with your saved secret token."
+    }
+  }
+}

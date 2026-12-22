@@ -141,12 +141,13 @@ declare module '@mscode/api' {
 
   /**
    * Complete typed surface of the Mono Studio Extension Runtime API (`mscode` / `@mscode/api`).
-   * Covers all 24 runtime modules exposed by `createMSCodeAPI()`.
+   * Covers all 26 runtime modules exposed by `createMSCodeAPI()`.
    */
   export interface MSCodeAPI {
     readonly app: typeof app;
     readonly lsp: typeof lsp;
     readonly commands: typeof commands;
+    readonly keybindings: typeof keybindings;
     readonly workspace: typeof workspace;
     readonly tasks: typeof tasks;
     readonly terminalSwitch: typeof terminalSwitch;
@@ -167,6 +168,8 @@ declare module '@mscode/api' {
     readonly debug: typeof debug;
     readonly system: typeof system;
     readonly processes: typeof processes;
+    readonly secrets: typeof secrets;
+    readonly env: typeof env;
   }
 
   const mscodeDefault: MSCodeAPI;

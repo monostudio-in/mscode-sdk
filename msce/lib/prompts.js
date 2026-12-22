@@ -62,7 +62,57 @@ export const TEMPLATE_CHOICES = [
     description: 'Translates Mono Studio UI strings and includes l10n bundles',
     hasCode: false,
   },
+  {
+    name: 'Modal UI Extension (React Dialog)',
+    value: 'modal',
+    description: 'Sidebar trigger opening a settings Modal with Collapsible sections & InputBox',
+    hasCode: true,
+    hasReact: true,
+  },
+  {
+    name: 'Status Bar & Quick Pick Extension',
+    value: 'status-bar',
+    description: 'Interactive bottom status bar item with Quick Pick menu & input prompt',
+    hasCode: true,
+  },
+  {
+    name: 'Custom Tab Extension (React Panel)',
+    value: 'custom-tab',
+    description: 'Registers and opens a custom React editor tab with RichText & controls',
+    hasCode: true,
+    hasReact: true,
+  },
+  {
+    name: 'Tasks & Terminal Runner Extension',
+    value: 'tasks-terminal',
+    description: 'Runs shell commands on Android native or Alpine proot with live Output logs',
+    hasCode: true,
+  },
+  {
+    name: 'Browser Preview Extension',
+    value: 'browser-preview',
+    description: 'Opens preview URLs inside Mono Browser and registers a home shortcut',
+    hasCode: true,
+  },
+  {
+    name: 'Secrets & Settings Extension',
+    value: 'secrets-storage',
+    description: 'Stores API tokens via mscode.secrets alongside workspace configuration',
+    hasCode: true,
+  },
+  {
+    name: 'Advanced Mix API Extension (Modular Showcase)',
+    value: 'advanced-mix-api',
+    description: 'Modular example mixing Sidebar, Modal, Custom Tab, Status Bar, Secrets & Output',
+    hasCode: true,
+    hasReact: true,
+  },
 ];
+
+export function templateUsesReact(template) {
+  const entry = TEMPLATE_CHOICES.find((t) => t.value === template);
+  return entry ? Boolean(entry.hasReact || entry.value === 'sidebar') : false;
+}
 
 export function templateRequiresCode(template) {
   const entry = TEMPLATE_CHOICES.find((t) => t.value === template);

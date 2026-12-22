@@ -1,0 +1,25 @@
+{
+  "id": "{{EXT_ID}}",
+  "name": "{{EXT_NAME}}",
+  "version": "{{VERSION}}",
+  "description": "{{EXT_DESC}}",
+  "category": "Other",
+  "tags": ["status-bar", "quick-pick"],
+  "icon": "assets/logo.png",
+  "iconLetter": "{{ICON_LETTER}}",
+  "source": "src/main.{{LANG_EXT}}",
+  "main": "dist/main.js",
+  "activates": ["onCommand:{{CMD_PREFIX}}.openMenu"],
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "LICENSE.txt",
+  "contributes": {
+    "commands": [
+      {
+        "id": "{{CMD_PREFIX}}.openMenu",
+        "title": "{{EXT_NAME}}: Open Quick Menu",
+        "icon": "list-selection"
+      }
+    ]
+  }
+}
