@@ -1,4 +1,4 @@
-# Mono Editor API (@mono/editor)
+# Mono Editor API (@monostudio/editor)
 
 ## Modules
 

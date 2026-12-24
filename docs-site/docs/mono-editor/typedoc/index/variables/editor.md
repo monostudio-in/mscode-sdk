@@ -4,7 +4,7 @@
 
 Defined in: api/editor.api.ts:127
 
-Monaco-compatible `editor` namespace facade backed by `@mono/editor`.
+Monaco-compatible `editor` namespace facade backed by `@monostudio/editor`.
 
 ## Type Declaration
 

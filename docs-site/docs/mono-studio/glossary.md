@@ -7,7 +7,7 @@ Key terms used across Mono Studio, its runtime workbench, and the Extension SDK.
 
 | Term | Meaning |
 | --- | --- |
-| **Mono Editor** | Mono Studio's custom canvas-rendered code editor engine (`@mono/editor`) supporting large files, touch gestures, diagnostics underlines, inline completions, folding, sticky headers, and diff views. |
+| **Mono Editor** | Mono Studio's custom canvas-rendered code editor engine (`@monostudio/editor`) supporting large files, touch gestures, diagnostics underlines, inline completions, folding, sticky headers, and diff views. |
 | **Termis** | Mono Studio's integrated PTY terminal engine supporting Android native execution and Alpine Linux (`proot`) sessions. |
 | **Mono Browser** | Built-in IDE browser view controlled by `mscode.window.browser` for previewing HTML, PHP, and local dev servers inside tabs or side-by-side splits. |
 | **MSCE** | Mono Studio Code Extensions CLI (`@monostudio/msce`) used to initialize, validate, bundle, package (`.msxt`), and publish extensions. |

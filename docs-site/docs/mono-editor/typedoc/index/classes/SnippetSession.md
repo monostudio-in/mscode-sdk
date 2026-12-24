@@ -2,7 +2,7 @@
 
 Defined in: common/editOperations/SnippetSession.ts:154
 
-Interactive snippet tabstop session for `@mono/editor`.
+Interactive snippet tabstop session for `@monostudio/editor`.
 Inserts expanded text in one undo step, tracks live offsets across edits,
 and navigates tabstops via `Tab` / `Shift+Tab` / `Escape`.
 

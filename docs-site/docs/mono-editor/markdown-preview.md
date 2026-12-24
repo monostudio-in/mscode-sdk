@@ -1,11 +1,11 @@
 ---
-title: Rich Markdown Preview (@mono/editor/preview)
+title: Rich Markdown Preview (@monostudio/editor/preview)
 description: Separate lazy-loaded MarkdownPreview entry point with CSP-safe DOM rendering, TokenizationSupport code highlighting, KaTeX math, and strict-mode Mermaid diagrams.
 ---
 
-# Rich Markdown Preview (`@mono/editor/preview`)
+# Rich Markdown Preview (`@monostudio/editor/preview`)
 
-`@mono/editor/preview` is an optional sub-entry point of `@mono/editor`. It is intentionally isolated from editor core so heavy runtime libraries (`katex` and `mermaid`) are **never bundled into the core editor** and are dynamically imported (`import()`) **only when** Markdown actually contains math expressions or Mermaid code fences.
+`@monostudio/editor/preview` is an optional sub-entry point of `@monostudio/editor`. It is intentionally isolated from editor core so heavy runtime libraries (`katex` and `mermaid`) are **never bundled into the core editor** and are dynamically imported (`import()`) **only when** Markdown actually contains math expressions or Mermaid code fences.
 
 ---
 
@@ -21,7 +21,7 @@ description: Separate lazy-loaded MarkdownPreview entry point with CSP-safe DOM 
 ## Quick Usage
 
 ```ts
-import { createMarkdownPreview } from '@mono/editor/preview';
+import { createMarkdownPreview } from '@monostudio/editor/preview';
 
 const host = document.getElementById('preview-pane')!;
 const preview = createMarkdownPreview(host, {
@@ -77,4 +77,4 @@ preview.dispose();
 - [`MERMAID_STRICT_CONFIG`](./typedoc/preview/variables/MERMAID_STRICT_CONFIG.md): `{ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true }`
 - Loader inspection helpers (useful in tests): [`getPreviewLoaderStats`](./typedoc/preview/functions/getPreviewLoaderStats.md)`()` -> `{ katexLoads, mermaidLoads }`, [`resetPreviewLoaderState`](./typedoc/preview/functions/resetPreviewLoaderState.md)`()`
 
-Full generated module index: [`@mono/editor/preview` TypeDoc](./typedoc/preview/index.md).
+Full generated module index: [`@monostudio/editor/preview` TypeDoc](./typedoc/preview/index.md).

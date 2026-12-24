@@ -10,7 +10,7 @@ TypeDoc entries: [`createMonoEditor`](./typedoc/index/functions/createMonoEditor
 ## Quick Start (Vanilla TypeScript / DOM)
 
 ```ts
-import { createMonoEditor, editor, languages, Uri } from '@mono/editor';
+import { createMonoEditor, editor, languages, Uri } from '@monostudio/editor';
 
 // Register built-in languages & themes automatically on createMonoEditor / editor.create
 const host = document.getElementById('editor-root')!;
@@ -45,7 +45,7 @@ const sub = instance.onDidChangeModelContent((ev) => {
 
 ## The Global `editor` Namespace
 
-Imported from `@mono/editor`, [`editor`](./typedoc/index/variables/editor.md) provides a Monaco-compatible top-level facade:
+Imported from `@monostudio/editor`, [`editor`](./typedoc/index/variables/editor.md) provides a Monaco-compatible top-level facade:
 
 ### Attached Enum Constants
 
@@ -95,13 +95,13 @@ See [Text Model & Editing](./text-model-and-editing.md), [Markers & Decorations]
 
 ---
 
-## React Component (`@mono/editor/react`)
+## React Component (`@monostudio/editor/react`)
 
-Import `<MonoEditor />` from `@mono/editor/react` (optional peer dependency: `react >= 18`):
+Import `<MonoEditor />` from `@monostudio/editor/react` (optional peer dependency: `react >= 18`):
 
 ```tsx
 import { useState } from 'react';
-import { MonoEditor } from '@mono/editor/react';
+import { MonoEditor } from '@monostudio/editor/react';
 
 export function CodePane() {
   const [code, setCode] = useState('console.log("Mono Editor");');

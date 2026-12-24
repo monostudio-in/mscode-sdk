@@ -4,9 +4,9 @@
 
 Defined in: preview/MarkdownPreview.ts:579
 
-Optional Rich Markdown Preview package entry (`@mono/editor/preview`).
+Optional Rich Markdown Preview package entry (`@monostudio/editor/preview`).
 
-Intentionally separated from `@mono/editor` core so KaTeX and Mermaid are
+Intentionally separated from `@monostudio/editor` core so KaTeX and Mermaid are
 never bundled into the core editor and are dynamically loaded via `import()`
 only when Markdown content contains math (`$...$`/`$$...$$`) or Mermaid fences.
 

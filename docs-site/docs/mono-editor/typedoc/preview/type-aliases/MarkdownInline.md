@@ -4,7 +4,7 @@
 
 Defined in: preview/markdownParser.ts:8
 
-Pure, DOM-free Markdown block & inline parser for `@mono/editor/preview`.
+Pure, DOM-free Markdown block & inline parser for `@monostudio/editor/preview`.
 Supports GFM tables, task lists, fenced code blocks (incl. Mermaid),
 display (`$$...$$`) and inline (`$...$`) LaTeX math, headings, blockquotes,
 links/images (with safe URL protocol filtering), bold/italic/strike, and inline code.

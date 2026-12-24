@@ -23,7 +23,7 @@ Mono Editor includes a Monaco-compatible [`languages`](./typedoc/index/variables
 | `languages.onLanguage(id, cb)` | Fire callback when a model/editor activates language `id` |
 | `languages.getEncodedLanguageId(id)` | Stable numeric encoded language id |
 
-Top-level functional exports also available directly from `@mono/editor`: [`registerLanguage`](./typedoc/index/functions/registerLanguage.md), [`getLanguages`](./typedoc/index/functions/getLanguages.md), [`setLanguageConfiguration`](./typedoc/index/functions/setLanguageConfiguration.md), [`getLanguageConfiguration`](./typedoc/index/functions/getLanguageConfiguration.md), [`clearLanguageConfigurations`](./typedoc/index/functions/clearLanguageConfigurations.md), [`registerDefaultLanguages`](./typedoc/index/functions/registerDefaultLanguages.md), [`registerDefaultLanguageConfigurations`](./typedoc/index/functions/registerDefaultLanguageConfigurations.md), and [`evaluateOnEnter`](./typedoc/index/functions/evaluateOnEnter.md).
+Top-level functional exports also available directly from `@monostudio/editor`: [`registerLanguage`](./typedoc/index/functions/registerLanguage.md), [`getLanguages`](./typedoc/index/functions/getLanguages.md), [`setLanguageConfiguration`](./typedoc/index/functions/setLanguageConfiguration.md), [`getLanguageConfiguration`](./typedoc/index/functions/getLanguageConfiguration.md), [`clearLanguageConfigurations`](./typedoc/index/functions/clearLanguageConfigurations.md), [`registerDefaultLanguages`](./typedoc/index/functions/registerDefaultLanguages.md), [`registerDefaultLanguageConfigurations`](./typedoc/index/functions/registerDefaultLanguageConfigurations.md), and [`evaluateOnEnter`](./typedoc/index/functions/evaluateOnEnter.md).
 
 ### Tokenization Registration & Inspection
 
@@ -70,7 +70,7 @@ Six tokenizer factories are exported directly for reuse or custom embedding: [`c
 Build custom ReDoS-safe multi-state tokenizers with [`createRegexTokensProvider`](./typedoc/index/functions/createRegexTokensProvider.md):
 
 ```ts
-import { languages, createRegexTokensProvider } from '@mono/editor';
+import { languages, createRegexTokensProvider } from '@monostudio/editor';
 
 languages.registerTokensProvider(
   createRegexTokensProvider({

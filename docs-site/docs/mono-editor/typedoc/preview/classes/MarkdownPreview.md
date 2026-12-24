@@ -2,7 +2,7 @@
 
 Defined in: preview/MarkdownPreview.ts:44
 
-Reusable, CSP-safe Rich Markdown Preview renderer (`@mono/editor/preview`).
+Reusable, CSP-safe Rich Markdown Preview renderer (`@monostudio/editor/preview`).
 
 - Zero raw `.innerHTML =` — uses DOM builders, `katex.render()`, and `DOMParser('image/svg+xml')`.
 - Dynamically lazy-loads `katex` ONLY when math (`$...$`/`$$...$$`) is present.

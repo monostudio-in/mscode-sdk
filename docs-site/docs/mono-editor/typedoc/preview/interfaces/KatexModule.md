@@ -2,7 +2,7 @@
 
 Defined in: preview/lazyLoaders.ts:11
 
-Lazy dynamic `import()` loaders for KaTeX and Mermaid inside `@mono/editor/preview`.
+Lazy dynamic `import()` loaders for KaTeX and Mermaid inside `@monostudio/editor/preview`.
 
 Guarantees:
 - Neither `katex` nor `mermaid` is ever bundled into editor core.

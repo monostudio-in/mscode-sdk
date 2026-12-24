@@ -7,7 +7,7 @@ Mono Studio (MS Code) **v3.0.0** is our **first full public release** — bringi
 
 ## MS Code v3.0.0 — First Release
 
-### Mono Editor (`@mono/editor`)
+### Mono Editor (`@monostudio/editor`)
 - Canvas-rendered code editor tuned for smooth scrolling and responsiveness on Android touchscreens.
 - Syntax highlighting, bracket pair colorization, sticky scroll headers, code folding, and virtual text.
 - Inline completions, diagnostics underlines, quick fixes, hover docs, code lens, inlay hints, and go-to-definition.

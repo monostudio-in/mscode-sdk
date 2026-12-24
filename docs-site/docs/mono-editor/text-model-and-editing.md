@@ -12,7 +12,7 @@ Mono Editor's document layer is completely DOM-free so models, URIs, cursors, di
 Create standalone models via `editor.createModel()` (returning [`IStandaloneTextModel`](./typedoc/index/interfaces/IStandaloneTextModel.md)) or instantiate `new TextModel(value, languageId)` directly:
 
 ```ts
-import { editor, Position, Range, Uri } from '@mono/editor';
+import { editor, Position, Range, Uri } from '@monostudio/editor';
 
 const model = editor.createModel(
   'const count = 1;\nconsole.log(count);\n',
@@ -69,7 +69,7 @@ Note `editor.setModelLanguage(model, languageId)` also updates any live editors 
 
 ## Line & Edit Operations Helpers
 
-Pure functions exported directly from `@mono/editor` back built-in actions and work standalone on any `TextModel` + `SelectionState`:
+Pure functions exported directly from `@monostudio/editor` back built-in actions and work standalone on any `TextModel` + `SelectionState`:
 
 ### Block & Line Editing (`EditOperations.ts`)
 

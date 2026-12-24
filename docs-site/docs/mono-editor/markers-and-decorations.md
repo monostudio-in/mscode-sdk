@@ -17,7 +17,7 @@ Mono Editor splits visual annotations into two complementary systems, both rende
 ### Setting, Reading, and Watching Markers
 
 ```ts
-import { editor, MarkerSeverity, MarkerTag } from '@mono/editor';
+import { editor, MarkerSeverity, MarkerTag } from '@monostudio/editor';
 
 const model = instance.getModel();
 
@@ -143,7 +143,7 @@ See [`DiagnosticUnderlineStyle`](./typedoc/index/type-aliases/DiagnosticUnderlin
 Use `editor.deltaDecorations(oldIds, newDecorations)` or the stateful collection returned by `editor.createDecorationsCollection(initial?)` (`set`, `append`, `clear`, `getRange`, `getRanges`, `has`, `length`).
 
 ```ts
-import { Range, TrackedRangeStickiness } from '@mono/editor';
+import { Range, TrackedRangeStickiness } from '@monostudio/editor';
 
 // Stateful collection (recommended)
 const breakpoints = instance.createDecorationsCollection([

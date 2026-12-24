@@ -53,7 +53,7 @@ const expectedDocSlugs = {
 if (!process.argv.includes('--skip-typedoc')) {
   console.log('Running TypeDoc generation...');
   execSync('npm run docs:generate --workspace=mscode-app', { cwd: repoRoot, stdio: 'inherit' });
-  execSync('npm run docs:generate --workspace=@mono/editor', { cwd: repoRoot, stdio: 'inherit' });
+  execSync('npm run docs:generate --workspace=@monostudio/editor', { cwd: repoRoot, stdio: 'inherit' });
 }
 
 // Repair phantom `-1` anchor suffixes emitted by typedoc-plugin-markdown when no duplicate heading exists in the file

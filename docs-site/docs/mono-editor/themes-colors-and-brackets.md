@@ -38,7 +38,7 @@ Call [`registerBuiltinThemes`](./typedoc/index/functions/registerBuiltinThemes.m
 Related types: [`MonoStandaloneThemeData`](./typedoc/index/interfaces/MonoStandaloneThemeData.md), [`MonoThemeBase`](./typedoc/index/type-aliases/MonoThemeBase.md) (`'vs' | 'vs-dark' | 'hc-black'`), [`MonoThemeRule`](./typedoc/index/interfaces/MonoThemeRule.md), [`MonoEditorTheme`](./typedoc/index/interfaces/MonoEditorTheme.md), [`ResolvedMonoEditorTheme`](./typedoc/index/interfaces/ResolvedMonoEditorTheme.md), [`DEFAULT_THEME`](./typedoc/index/variables/DEFAULT_THEME.md), [`MonoTokenTheme`](./typedoc/index/type-aliases/MonoTokenTheme.md).
 
 ```ts
-import { editor, monoThemeService } from '@mono/editor';
+import { editor, monoThemeService } from '@monostudio/editor';
 
 editor.defineTheme('midnight', {
   base: 'vs-dark',

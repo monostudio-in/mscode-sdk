@@ -46,7 +46,7 @@ Types: [`MonoAction`](./typedoc/index/interfaces/MonoAction.md), [`MonoCommand`]
 Declarative menus use the global [`menus`](./typedoc/index/variables/menus.md) registry ([`MenuRegistry`](./typedoc/index/classes/MenuRegistry.md)):
 
 ```ts
-import { menus, MenuId } from '@mono/editor';
+import { menus, MenuId } from '@monostudio/editor';
 
 const reg = menus.register({
   id: 'my.plugin.copyUpper',

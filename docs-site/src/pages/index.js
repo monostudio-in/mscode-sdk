@@ -341,7 +341,7 @@ function BentoFeatures() {
                   </div>
                 </div>
                 <div style={{ padding: '10px', fontSize: '12px', fontFamily: 'var(--ms-mono)', lineHeight: '1.6' }}>
-                  <div><span style={{ color: 'var(--ms-pink)' }}>import</span> {'{'} <span style={{ color: 'var(--ms-green)' }}>MonoEditor</span> {'}'} <span style={{ color: 'var(--ms-pink)' }}>from</span> <span style={{ color: 'var(--ms-amber)' }}>'@mono/editor'</span></div>
+                  <div><span style={{ color: 'var(--ms-pink)' }}>import</span> {'{'} <span style={{ color: 'var(--ms-green)' }}>MonoEditor</span> {'}'} <span style={{ color: 'var(--ms-pink)' }}>from</span> <span style={{ color: 'var(--ms-amber)' }}>'@monostudio/editor'</span></div>
                   <div style={{ color: 'var(--ms-comment)' }}>// Smooth touch scrolling + diagnostics</div>
                   <div><span style={{ color: 'var(--ms-accent)' }}>editor</span>.<span style={{ color: 'var(--ms-green)' }}>setStickyHeaders</span>(true)</div>
                   <div><span style={{ color: 'var(--ms-accent)' }}>editor</span>.<span style={{ color: 'var(--ms-green)' }}>revealLine</span>(142)<span className="ms-prompt ms-blink">_</span></div>

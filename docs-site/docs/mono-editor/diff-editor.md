@@ -12,7 +12,7 @@ Mono Editor ships an interactive, responsive diff editor ([`MonoDiffEditor`](./t
 ## Creating a Diff Editor
 
 ```ts
-import { editor, createMonoDiffNavigator } from '@mono/editor';
+import { editor, createMonoDiffNavigator } from '@monostudio/editor';
 
 const diffEditor = editor.createDiffEditor(document.getElementById('diff-host')!, {
   renderSideBySide: undefined, // auto-switches to inline below breakpoint (900px)
